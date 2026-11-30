@@ -249,7 +249,7 @@ function courts() {
     + SOON.map((s) => `<div class="disc__item" data-item data-soon data-slug="${s.slug}" data-sport="${s.sport}" data-city="${s.city}" data-surface="" data-rate="99999" data-rating="0" data-name="${esc(`${s.name} ${s.short} ${s.address}`.toLowerCase())}">${soonCard(s)}</div>`).join('');
   const pins = VENUES.map((v) => ({ slug: v.slug, name: v.name, rate: v.rate, city: v.city, lat: v.lat, lng: v.lng, tone: v.tone, sport: v.sport, href: u(`/courts/${v.slug}/availability/`), page: u(`/courts/${v.slug}/`) }));
   const body = `
-${phero({ k: 'Courts', h1: 'Find Your Court', lede: 'Every court on Served is real and ready to book. Filter by location, surface or price and lock your slot in minutes.', crumb: [['Home', '/'], ['Courts', '/courts/']], cls: 'phero--short', img: 'live-hero-court', pos: '50% 60%' })}
+${phero({ k: 'Courts', h1: 'Find Your Court', lede: 'Every court here is a real venue. Filter by location, surface or price and lock your slot in minutes.', crumb: [['Home', '/'], ['Courts', '/courts/']], cls: 'phero--short', img: 'live-hero-court', pos: '50% 60%' })}
 <section class="band band--night mylist" data-my-listings hidden aria-labelledby="ml-h"><div class="wrap">
   ${sh({ k: 'Listed by court owners', h: '<span id="ml-h">New on Served</span>', lede: 'Venues their owners listed in this browser. Each one has its own page and books like any other court.', cls: 'sh--split' })}
   <div class="mylist__grid" data-my-listings-grid></div>
@@ -292,14 +292,14 @@ ${phero({ k: 'Courts', h1: 'Find Your Court', lede: 'Every court on Served is re
     </div>
   </div>
 </section>`;
-  return layout({ path: '/courts/', title: 'Find Your Court', desc: 'Every court on Served is real and ready to book. Filter by location, surface or price and lock your slot in minutes.', body, active: 'courts', bodyCls: 'pg-courts' });
+  return layout({ path: '/courts/', title: 'Find Your Court', desc: 'Every court here is a real venue. Filter by location, surface or price and lock your slot in minutes.', body, active: 'courts', bodyCls: 'pg-courts' });
 }
 
 // ============================================================ BOOKING WIDGET
 function bookData(v) {
   // max: no cap. The current site's 4 hours per court was lifted at the client's request (27 Nov 2026), whole day included
   return { slug: v.slug, name: v.name, rate: v.rate, fee: v.booking.feeRate ?? SITE.feeRate, svc: SITE.serviceMin, pay: SITE.payFees, vat: SITE.payVat, max: SITE.maxHours, hours: v.booking.hours,
-    rates: v.booking.rates, courts: v.booking.courts, open: v.open, full: v.full, taken: v.booking.taken, address: v.address,
+    rates: v.booking.rates, bands: v.booking.bands, holidays: v.booking.holidays, courts: v.booking.courts, open: v.open, full: v.full, taken: v.booking.taken, address: v.address,
     links: { venue: u(`/${handleOf(v)}/`), availability: u(`/courts/${v.slug}/availability/`), slots: u(`/courts/${v.slug}/slots/`), courts: u('/courts/'), signin: u('/sign-in/') } };
 }
 function booking(v, mode) {
@@ -395,7 +395,7 @@ ${booking(v, 'venue')}
       ${kicker('The venue')}
       <h2 class="d2">About ${esc(v.name)}</h2>
       <p class="lede">${esc(v.desc)}</p>
-      <dl class="specs">${[['Surface', v.surface], ['Court size', v.courtSize], ['Courts on site', v.courts], [(v.sports || []).length > 1 ? 'Sports' : 'Sport', (v.sports || [v.sport]).join(', ')], ['Setting', v.setting ? v.setting[0].toUpperCase() + v.setting.slice(1) : ''], ['Hours', v.hoursText]]
+      <dl class="specs">${[['Surface', v.surface], ['Court size', v.courtSize], [v.demo ? 'Courts to book' : 'Courts on site', v.courts], [(v.sports || []).length > 1 ? 'Sports' : 'Sport', (v.sports || [v.sport]).join(', ')], ['Setting', v.setting ? v.setting[0].toUpperCase() + v.setting.slice(1) : ''], ['Hours', v.hoursText]]
         .filter(([, x]) => x !== null && x !== undefined && x !== '').map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
     </div>
     <div class="vinfo__am" data-reveal>

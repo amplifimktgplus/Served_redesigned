@@ -248,6 +248,9 @@ html.no-js .stabs__panels { display: grid; gap: 14px; }
 .pin:hover .pin__dot, .pin.is-on .pin__dot { r: 13; }
 .pin:focus, .pin:focus-visible { outline: none; }
 .pin:focus-visible .pin__tag rect { stroke-width: 3; }
+/* a price tag with no free side waits for hover, focus or tap; the pin's label always carries the price */
+.pin--bare .pin__tag { opacity: 0; pointer-events: none; transition: opacity .15s var(--ease); }
+.pin--bare:hover .pin__tag, .pin--bare:focus-visible .pin__tag, .pin--bare.is-on .pin__tag { opacity: 1; }
 .map__card { position: absolute; left: 24px; bottom: 54px; width: min(340px, calc(100% - 48px)); padding: 16px; border-radius: 12px; background: rgba(10, 10, 10, .94); border: 1px solid var(--line-2); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .9); animation: panelIn .45s var(--ease); }
 .map__card b { display: block; font: 850 20px/1.05 var(--f-display); text-transform: uppercase; }
 .map__card p { font-size: 13.5px; color: var(--text-3); margin: 6px 0 12px; }

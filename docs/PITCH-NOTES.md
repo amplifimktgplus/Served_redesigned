@@ -148,6 +148,12 @@ and B, "Live board". B was picked, with the staging palette across the whole sit
   court totals and "from" prices leave the samples out. Its address shows as "to be confirmed".
 - "Opening soon" sample: UP College of Human Kinetics Tennis Courts (client, 27 Nov 2026), in the courts directory
   and on its own page with a notify form. Only its name, sport and campus are shown; its photos are representative.
+- Sample listings (client, 27 Nov 2026, so the demo is not empty): 25 real Metro Manila venues that are not on
+  Served, across Makati, Taguig, Pasig, Mandaluyong, Manila, Quezon City, Marikina and Muntinlupa. Facts come from
+  the venues' own sites, the press, city government pages and OpenStreetMap (never court-booking platforms); where
+  nothing is published the value is an estimate with a stated basis. On the site each one carries only a "Sample"
+  tag and a note that booking it is a demo; the sources and estimates are in `docs/SAMPLE-LISTINGS.md`. San Juan
+  has none: no venue there could be verified. Their photos are representative (Wikimedia Commons).
 
 ## Found on the staging site
 
@@ -173,8 +179,8 @@ and B, "Live board". B was picked, with the staging palette across the whole sit
    PNG. Is there a master vector file to swap in? The favicon and app icon use its S.
 7. Confirm the 5% service fee and the 24-hour cancellation rule are current.
 8. Is a native app planned? The concept's Install App button installs the website itself as an app.
-9. Which court listings can the concept show? Venue data comes only from your own site; a full partner list (or
-   the venues' permission) would let the directory grow.
+9. Which court listings can the concept show? Beside your own site's venues it now shows 25 sample listings built
+   from public sources (see above). A partner list, or the venues' permission, would turn them into real listings.
 10. Court page studio: should owner changes publish at once or go through a review first?
 11. Whole-day bookings: should there be a day rate, a minimum or a cap per player? The concept charges the
     hourly rates added up.

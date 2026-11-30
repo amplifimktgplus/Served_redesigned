@@ -1,0 +1,754 @@
+{
+  "note": "Sample listings: real Metro Manila venues that are not on Served, shown so the demo directory is not empty. Sources and estimate bases: docs/SAMPLE-LISTINGS.md.",
+  "compiledOn": "2026-11-27",
+  "venues": [
+    {
+      "slug": "dragonsmash-badminton-center",
+      "name": "DragonSmash Badminton Center",
+      "city": "Makati",
+      "area": "Chino Roces Avenue",
+      "address": "2227 Chino Roces Avenue, Makati City",
+      "sport": "Badminton",
+      "sports": [
+        "Badminton"
+      ],
+      "courts": 12,
+      "surface": "Wood",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "24:00"
+      ],
+      "rate": 350,
+      "amenities": [
+        "Parking",
+        "Showers"
+      ],
+      "by": "DragonSmash",
+      "desc": "Badminton hall on Chino Roces Avenue, formerly called Powersmash, with 12 courts rented by the hour. It has a parking lot and shower rooms.",
+      "lat": 14.5474198,
+      "lng": 121.0153014
+    },
+    {
+      "slug": "racket-yard",
+      "name": "Racket Yard",
+      "city": "Makati",
+      "area": "D' Arcade Food Park, San Antonio",
+      "address": "3rd Floor, D' Arcade Food Park, 7433 Yakal, San Antonio, Makati City, 1203 Metro Manila",
+      "sport": "Tennis",
+      "sports": [
+        "Tennis",
+        "Pickleball"
+      ],
+      "bySport": {
+        "Tennis": 1,
+        "Pickleball": 1
+      },
+      "courts": 2,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "08:00",
+        "22:00"
+      ],
+      "rate": 600,
+      "peak": {
+        "rate": 750,
+        "from": 16
+      },
+      "amenities": [
+        "Equipment rental",
+        "Coaching",
+        "Café"
+      ],
+      "by": "Racket Yard Sports Center",
+      "desc": "Practice venue on the third floor of D' Arcade Food Park with ball-machine practice courts for tennis and pickleball, not full-size courts; each takes up to two players. It also has a café, coaching and racket rental."
+    },
+    {
+      "slug": "the-pickle-spot-makati",
+      "name": "The Pickle Spot Makati",
+      "city": "Makati",
+      "area": "Pasong Tirad cor. Davila",
+      "address": "2492 Pasong Tirad corner Davila, Makati",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 2,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "24:00"
+      ],
+      "rate": 800,
+      "amenities": [
+        "Equipment rental",
+        "Coaching"
+      ],
+      "desc": "Two-court pickleball club on Pasong Tirad that runs open play priced per player, ₱280 to ₱300. It rents a ball machine for solo practice and holds beginner coaching on weekend mornings."
+    },
+    {
+      "slug": "the-zone-sports-center",
+      "name": "The Zone Sports Center",
+      "city": "Makati",
+      "area": "Bel-Air",
+      "address": "7224 Malugay St. cor. Buendia, Bel-Air, Makati",
+      "sport": "Badminton",
+      "sports": [
+        "Badminton",
+        "Pickleball"
+      ],
+      "bySport": {
+        "Badminton": 3,
+        "Pickleball": 3
+      },
+      "courts": 6,
+      "surface": "Wood",
+      "setting": "indoor",
+      "hours": [
+        "06:00",
+        "22:00"
+      ],
+      "rate": 350,
+      "amenities": [
+        "Lights"
+      ],
+      "desc": "Sports center on Malugay Street near Buendia with courts for badminton, pickleball and basketball.",
+      "lat": 14.5627886,
+      "lng": 121.0194684
+    },
+    {
+      "slug": "baseline-pickleball-club",
+      "name": "Baseline Pickleball Club",
+      "city": "Taguig",
+      "area": "Santa Ana",
+      "address": "Brgy. Santa Ana, Taguig City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 4,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "04:00"
+      ],
+      "rate": 700,
+      "peak": {
+        "rate": 900,
+        "from": 18
+      },
+      "bands": [
+        {
+          "rate": 550,
+          "label": "Happy hour",
+          "days": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "from": 12,
+          "until": 15
+        }
+      ],
+      "amenities": [
+        "Parking",
+        "Equipment rental",
+        "Coaching",
+        "Restrooms",
+        "Seating",
+        "Lights"
+      ],
+      "desc": "Indoor pickleball club in Barangay Santa Ana with four courts, open daily until 4 AM. It rents paddles and a ball machine, offers coaching, and has a lounge and free parking in front.",
+      "lat": 14.5278036,
+      "lng": 121.0822044
+    },
+    {
+      "slug": "dragonsmash-taguig",
+      "name": "DragonSmash Taguig",
+      "city": "Taguig",
+      "area": "Pedro Cayetano Blvd",
+      "address": "Pedro Cayetano Blvd, Taguig City",
+      "sport": "Badminton",
+      "sports": [
+        "Badminton",
+        "Pickleball"
+      ],
+      "bySport": {
+        "Badminton": 12,
+        "Pickleball": 6
+      },
+      "courts": 18,
+      "surface": "Wood",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "24:00"
+      ],
+      "rate": 350,
+      "amenities": [
+        "Showers",
+        "Lockers",
+        "Lights",
+        "Café"
+      ],
+      "by": "DragonSmash",
+      "desc": "Badminton hall on Pedro Cayetano Boulevard with 18 courts: 12 for badminton and 6 multi-purpose courts set up for pickleball and table tennis. It has shower rooms, lockers and food and drinks on site."
+    },
+    {
+      "slug": "the-ardent-club",
+      "name": "The Ardent Club",
+      "city": "Taguig",
+      "area": "Elisco Road",
+      "address": "Warehouse off Elisco Road, Taguig City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 13,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "02:00"
+      ],
+      "rate": 700,
+      "amenities": [
+        "Air-conditioning",
+        "Lights"
+      ],
+      "desc": "Pickleball club in a warehouse off Elisco Road with 12 standard courts and one air-conditioned VIP court. It runs open play sessions and sells monthly memberships."
+    },
+    {
+      "slug": "activate-one-ayala",
+      "name": "Activate One Ayala",
+      "city": "Makati",
+      "area": "One Ayala mall",
+      "address": "Level 5, Ayala Malls One Ayala, Makati",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 4,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "10:00",
+        "22:00"
+      ],
+      "rate": 900,
+      "amenities": [
+        "Air-conditioning",
+        "Parking"
+      ],
+      "by": "Activate Sports PH",
+      "desc": "Air-conditioned indoor pickleball venue on Level 5 of the One Ayala mall, run by Activate Sports PH. Parking is the mall's paid parking.",
+      "lat": 14.550467,
+      "lng": 121.027929
+    },
+    {
+      "slug": "ymca-makati",
+      "name": "YMCA Makati",
+      "city": "Makati",
+      "area": "Sacred Heart St., San Antonio",
+      "address": "7 Sacred Heart St, Makati City, Metro Manila 1203",
+      "sport": "Badminton",
+      "sports": [
+        "Badminton",
+        "Pickleball"
+      ],
+      "bySport": {
+        "Badminton": 1,
+        "Pickleball": 1
+      },
+      "courts": 2,
+      "surface": "Wood",
+      "setting": "indoor",
+      "hours": [
+        "08:00",
+        "17:00"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "rate": 896,
+      "amenities": [],
+      "by": "YMCA Makati, Inc",
+      "desc": "YMCA center whose indoor FIBA-standard basketball court is rented as two badminton or pickleball courts on weekdays, 8 AM to 5 PM.",
+      "lat": 14.5645347,
+      "lng": 121.0137136
+    },
+    {
+      "slug": "rizal-memorial-tennis-center",
+      "name": "Rizal Memorial Tennis Center",
+      "city": "Manila",
+      "area": "Rizal Memorial Sports Complex, Malate",
+      "address": "Rizal Memorial Sports Complex, Pablo Ocampo Sr. St., Malate, Manila 1004",
+      "sport": "Tennis",
+      "sports": [
+        "Tennis"
+      ],
+      "courts": 4,
+      "surface": "Hard",
+      "setting": "outdoor",
+      "hours": [
+        "06:00",
+        "22:00"
+      ],
+      "rate": 600,
+      "peak": {
+        "rate": 1000,
+        "from": 17
+      },
+      "amenities": [
+        "Lights"
+      ],
+      "by": "Philippine Sports Commission",
+      "desc": "Outdoor hard tennis courts at the Rizal Memorial Sports Complex, run by the Philippine Sports Commission; they hosted the WTA 125 Philippine Women's Open in 2026. The PSC rents four courts per hourly slot.",
+      "lat": 14.56272,
+      "lng": 120.99363
+    },
+    {
+      "slug": "paddiemates-pickleball-hub",
+      "name": "Paddiemates Pickleball Hub",
+      "city": "Manila",
+      "area": "Adriatico Square, Malate",
+      "address": "5th Floor of Adriatico Square, M. Adriatico, Malate, Manila",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 3,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "12:00",
+        "22:00"
+      ],
+      "bookHours": [
+        "12:00",
+        "18:00"
+      ],
+      "rate": 800,
+      "amenities": [
+        "Air-conditioning",
+        "Parking",
+        "Café",
+        "Showers",
+        "Lockers"
+      ],
+      "desc": "Indoor pickleball venue on the 5th floor of Adriatico Square in Malate with three air-conditioned acrylic courts. Courts rent by the hour from noon to 6 PM; evenings run as open play priced per player.",
+      "lat": 14.572633,
+      "lng": 120.984327
+    },
+    {
+      "slug": "the-good-rally-sports-club",
+      "name": "The Good Rally Sports Club",
+      "city": "Pasig",
+      "area": "Pinagbuhatan",
+      "address": "239 Sandoval Avenue, Pinagbuhatan, Pasig City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 5,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "00:00",
+        "24:00"
+      ],
+      "rate": 500,
+      "peak": {
+        "rate": 700,
+        "from": 16,
+        "until": 4
+      },
+      "bands": [
+        {
+          "rate": 700,
+          "label": "Weekend",
+          "days": [
+            5,
+            6,
+            0
+          ]
+        }
+      ],
+      "amenities": [
+        "Changing rooms",
+        "Showers",
+        "Restrooms",
+        "Parking",
+        "Café",
+        "Seating",
+        "Lights"
+      ],
+      "desc": "Pickleball club in Pinagbuhatan with five courts built to Professional Pickleball Association standards, open 24 hours. It has air-conditioned changing rooms with showers, free parking, a lounge and an on-site café."
+    },
+    {
+      "slug": "sm-pickleball-sm-city-east-ortigas",
+      "name": "SM Pickleball – SM City East Ortigas",
+      "city": "Pasig",
+      "area": "SM City East Ortigas",
+      "address": "SM City East Ortigas, Ortigas Avenue Ext., Brgy. Sta. Lucia, Pasig City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 6,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "10:00",
+        "21:00"
+      ],
+      "rate": 600,
+      "amenities": [
+        "Equipment rental"
+      ],
+      "by": "SM Sports & Leisure Centers (SM Supermalls)",
+      "desc": "SM Pickleball facility at SM City East Ortigas on Ortigas Avenue Extension, which SM describes as six courts with a dedicated private court. It opened on 25 September 2026."
+    },
+    {
+      "slug": "the-upper-deck",
+      "name": "The Upper Deck",
+      "city": "Pasig",
+      "area": "Ortigas Technopoint, Ortigas",
+      "address": "6/F, Ortigas Technopoint Building, 1 Doña Julia Vargas Ave, Pasig",
+      "sport": "Badminton",
+      "sports": [
+        "Badminton"
+      ],
+      "courts": 7,
+      "surface": "Wood",
+      "setting": "indoor",
+      "hours": [
+        "06:00",
+        "24:00"
+      ],
+      "rate": 320,
+      "amenities": [
+        "Air-conditioning",
+        "Showers",
+        "Lockers",
+        "Parking",
+        "Lights"
+      ],
+      "desc": "Badminton and basketball gym on the 6th floor of Ortigas Technopoint with seven indoor badminton courts on wooden floors. Courts can be booked with or without air-conditioning."
+    },
+    {
+      "slug": "sm-active-hub-pickleball-courts-sm-center-shaw",
+      "name": "SM Active Hub Pickleball Courts – SM Center Shaw",
+      "city": "Mandaluyong",
+      "area": "SM Center Shaw",
+      "address": "SM Center Shaw (3rd Level, Rooftop), Shaw Boulevard, Brgy. Pleasant Hills, Mandaluyong City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 3,
+      "surface": "Acrylic",
+      "setting": "outdoor",
+      "hours": [
+        "10:00",
+        "24:00"
+      ],
+      "rate": 450,
+      "amenities": [
+        "Café",
+        "Equipment rental",
+        "Lights"
+      ],
+      "by": "SM Supermalls (SM Sports and Lifestyle Center) with Paloo",
+      "desc": "Three outdoor permanent pickleball courts on the 3rd-level rooftop of SM Center Shaw, set up by SM with Paloo. SM lists them as open daily from 10 AM to midnight."
+    },
+    {
+      "slug": "avari-tennis-studio",
+      "name": "AVARI Tennis Studio",
+      "city": "Mandaluyong",
+      "area": "The Podium, Ortigas Center",
+      "address": "Level 5, The Podium, 12 ADB Ave., Ortigas Center, Mandaluyong City",
+      "sport": "Tennis",
+      "sports": [
+        "Tennis"
+      ],
+      "courts": 3,
+      "surface": "Hard",
+      "setting": "indoor",
+      "hours": [
+        "10:00",
+        "22:00"
+      ],
+      "rate": 1500,
+      "amenities": [
+        "Coaching",
+        "Equipment rental",
+        "Café",
+        "Parking"
+      ],
+      "desc": "Indoor tennis simulator studio on Level 5 of The Podium with three glass-enclosed simulator courts, which are training bays rather than full-size tennis courts. Coaching, racket rental and a café are on site."
+    },
+    {
+      "slug": "pickleball-junction",
+      "name": "Pickleball Junction",
+      "city": "Pasig",
+      "area": "Kapitolyo",
+      "address": "10 Brixton Street, Kapitolyo, Pasig",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 4,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "10:00",
+        "23:00"
+      ],
+      "rate": 500,
+      "amenities": [],
+      "desc": "Pickleball club on Brixton Street in Kapitolyo, Pasig, that rents courts to groups and runs regular open play sessions."
+    },
+    {
+      "slug": "kalaro",
+      "name": "KALARÔ",
+      "city": "Quezon City",
+      "area": "New Manila",
+      "address": "No. 3 1st Street, Brgy. Valencia, New Manila, Quezon City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 5,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "07:00",
+        "22:00"
+      ],
+      "rate": 650,
+      "bands": [
+        {
+          "rate": 750,
+          "label": "Weekend",
+          "days": [
+            6,
+            0
+          ],
+          "holidays": true
+        }
+      ],
+      "amenities": [
+        "Lights",
+        "Showers",
+        "Changing rooms",
+        "Restrooms",
+        "Parking",
+        "Seating"
+      ],
+      "desc": "Pickleball complex in New Manila with five indoor US-standard courts. It has an air-conditioned changing and shower area, a loft lounge and limited on-site parking; a ₱100 daily access pass applies per person."
+    },
+    {
+      "slug": "one-court",
+      "name": "One Court",
+      "city": "Quezon City",
+      "area": "Timog Avenue, Diliman",
+      "address": "71 Timog Avenue, Quezon City",
+      "sport": "Tennis",
+      "sports": [
+        "Tennis"
+      ],
+      "courts": 1,
+      "surface": "Hard",
+      "setting": "indoor",
+      "hours": [
+        "06:00",
+        "24:00"
+      ],
+      "rate": 800,
+      "amenities": [
+        "Parking",
+        "Lights",
+        "Coaching",
+        "Equipment rental"
+      ],
+      "by": "Tennisitas Group",
+      "desc": "Indoor tennis hardcourt on Timog Avenue, booked by the hour through the Tennisitas Group site. Bookings require an in-house ballboy at ₱100 an hour, and the venue also runs open play and group classes."
+    },
+    {
+      "slug": "amoranto-sports-complex",
+      "name": "Amoranto Sports Complex",
+      "city": "Quezon City",
+      "area": "Paligsahan, Roces Avenue",
+      "address": "140 Don A. Roces Ave., Brgy. Paligsahan, Quezon City",
+      "sport": "Tennis",
+      "sports": [
+        "Tennis"
+      ],
+      "courts": 1,
+      "surface": "Hard",
+      "setting": "outdoor",
+      "hours": [
+        "08:00",
+        "17:00"
+      ],
+      "rate": 100,
+      "amenities": [
+        "Parking",
+        "Lights"
+      ],
+      "by": "Quezon City Government",
+      "desc": "City-run complex on Roces Avenue whose open-air tennis court rents by the hour, 8 AM to 5 PM. It also rents an open badminton court (₱75 an hour by day, ₱120 at night) and has basement and multi-level parking.",
+      "lat": 14.6299108,
+      "lng": 121.0233303
+    },
+    {
+      "slug": "the-dink-loft",
+      "name": "The Dink Loft",
+      "city": "Marikina",
+      "area": "Santo Niño",
+      "address": "7th Street, Brgy Santo Nino, Marikina City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 6,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "00:00",
+        "24:00"
+      ],
+      "rate": 600,
+      "amenities": [
+        "Parking",
+        "Restrooms",
+        "Café",
+        "Equipment rental",
+        "Lights",
+        "Seating"
+      ],
+      "by": "The Dink Loft, Inc.",
+      "desc": "Indoor pickleball facility in Santo Niño, Marikina, with six courts open 24 hours a day. Courts are ₱600 an hour plus a ₱100 entrance fee per player; there is an air-conditioned café, paddle rental and six parking slots."
+    },
+    {
+      "slug": "sm-active-hub-pickleball-courts-sm-center-muntinlupa",
+      "name": "SM Active Hub Pickleball Courts – SM Center Muntinlupa",
+      "city": "Muntinlupa",
+      "area": "SM Center Muntinlupa, Tunasan",
+      "address": "2nd Level, Expansion Area, SM Center Muntinlupa, National Road, Tunasan, Muntinlupa City",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 4,
+      "surface": "Acrylic",
+      "setting": "indoor",
+      "hours": [
+        "10:00",
+        "21:00"
+      ],
+      "rate": 450,
+      "amenities": [
+        "Lights"
+      ],
+      "by": "SM Supermalls (SM Sports and Lifestyle Center) with Paloo",
+      "desc": "Four indoor permanent pickleball courts in the 2nd-level expansion area of SM Center Muntinlupa, opened by SM with Paloo and open 10 AM to 9 PM.",
+      "lat": 14.377299,
+      "lng": 121.0451252
+    },
+    {
+      "slug": "courtside-alley",
+      "name": "Courtside Alley",
+      "city": "Muntinlupa",
+      "area": "The Terminal, Alabang",
+      "address": "The Terminal, 2 Starmall Service Road, Alabang, Muntinlupa, 1780 Metro Manila",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 2,
+      "surface": "Acrylic",
+      "setting": "outdoor",
+      "hours": [
+        "07:00",
+        "22:00"
+      ],
+      "rate": 450,
+      "amenities": [
+        "Lights"
+      ],
+      "desc": "Two outdoor pickleball courts at The Terminal, the former Starmall Alabang, booked online. Court rental starts at ₱450 an hour, and the venue posted its welcome announcement in August 2026.",
+      "lat": 14.4169213,
+      "lng": 121.0464039
+    },
+    {
+      "slug": "dink-and-shot",
+      "name": "Dink & Shot",
+      "city": "Marikina",
+      "area": "Majestic Subdivision",
+      "address": "41 Savoy St., Majestic Subd., Marikina, 1807 Metro Manila",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 6,
+      "surface": "Acrylic",
+      "setting": "covered",
+      "hours": [
+        "10:00",
+        "22:00"
+      ],
+      "days": [
+        4,
+        5,
+        6,
+        0,
+        1
+      ],
+      "rate": 600,
+      "amenities": [
+        "Pro shop",
+        "Café",
+        "Coaching",
+        "Lights",
+        "Equipment rental"
+      ],
+      "desc": "Pickleball club in Majestic Subdivision, Marikina, with six covered acrylic courts, a gear shop and an on-site coffee bar. Open Thursday to Monday, 10 AM to 10 PM; courts are ₱600 an hour plus a ₱100 entry pass per player."
+    },
+    {
+      "slug": "sm-active-hub-pickleball-courts-sm-city-sta-mesa",
+      "name": "SM Active Hub Pickleball Courts – SM City Sta. Mesa",
+      "city": "Quezon City",
+      "area": "SM City Sta. Mesa roof deck",
+      "address": "Roof Deck, SM City Sta. Mesa, R. Magsaysay cor. G. Araneta Ave., Brgy. Doña Imelda, Quezon City 1113",
+      "sport": "Pickleball",
+      "sports": [
+        "Pickleball"
+      ],
+      "courts": 4,
+      "surface": "Acrylic",
+      "setting": "outdoor",
+      "hours": [
+        "15:00",
+        "23:00"
+      ],
+      "rate": 450,
+      "amenities": [
+        "Lights"
+      ],
+      "by": "SM Sports and Leisure Center (SM Supermalls) with Paloo",
+      "desc": "Four permanent pickleball courts on the roof deck of SM City Sta. Mesa, opened with Paloo in March 2025 and listed as open 3 PM to 11 PM. Court rental was set at ₱450 an hour, with open play at ₱250 per person.",
+      "lat": 14.6042111,
+      "lng": 121.0187499
+    }
+  ]
+}

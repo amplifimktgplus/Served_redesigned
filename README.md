@@ -22,7 +22,7 @@ Accounts work in the browser with no server: players register and can then book 
 waits while a guest signs up), and owners set their court page's colours, hero photo and gallery, which every page
 of that venue then wears. Everything is kept in the visitor's own browser.
 
-47 pages in all while Batangas is paused, the 404 page included. URLs kept from the current site (`/courts`, `/courts/<venue>`, `/courts/<venue>/availability`, `/courts/<venue>/slots`, `/pricing`, `/list-your-court`, `/contact`, `/sign-in`, `/sign-up`, `/forgot-password`, `/staff/sign-in`).
+125 pages in all while Batangas is paused, the 404 page included. 78 of them came with the 25 sample listings (each venue's page with its availability and slots pages) and the new city pages for Makati, Manila and Mandaluyong. URLs kept from the current site (`/courts`, `/courts/<venue>`, `/courts/<venue>/availability`, `/courts/<venue>/slots`, `/pricing`, `/list-your-court`, `/contact`, `/sign-in`, `/sign-up`, `/forgot-password`, `/staff/sign-in`).
 
 ## Build
 
@@ -33,6 +33,7 @@ python3 tools/images.py     # re-encodes the photo set to WebP (needs Pillow); p
 python3 tools/logo.py       # traces the supplied logo into src/data/logo.json (needs OpenCV and Pillow)
 python3 tools/rallyx-x.py   # traces the X of the Rally X logo, from the banner in the venue's photo, into src/data/rallyx-x.json
 python3 tools/rallyx-fit.py # places the player photo so his face and paddle show through the X (writes "fit" into rallyx-x.json)
+node tools/samples.mjs audit/samples/curated.json [--check]  # checks the sample listings (every fact sourced or estimated, no booking platform), then writes src/data/sample-venues.json and docs/SAMPLE-LISTINGS.md
 ```
 
 No npm packages. `dist/` is what GitHub Pages serves (branch `gh-pages`).
@@ -48,6 +49,7 @@ No npm packages. `dist/` is what GitHub Pages serves (branch `gh-pages`).
 - Home hero photo: the current Served. site's own hero image.
 - Venue photos marked "Representative photo": the current Served. site's own sport images.
 - City and sport photos: Wikimedia Commons, credited on the Court Gallery page.
+- Sample listings (marked "Sample"): 25 real Metro Manila venues that are not on Served, compiled 27 Nov 2026 from the venues' own sites, the press, city government pages and OpenStreetMap, never from court-booking platforms. Where nothing is published the value is an estimate; every fact's source, or the basis of each estimate, is in `docs/SAMPLE-LISTINGS.md`. Their booking is a demo, priced by the venue's own rates (weekend, holiday, happy-hour and overnight rates included).
 
 Home hero: option B, "Live board", picked 27 Nov 2026, on the current site's own hero photo with the Served. wordmark up the right edge, and the current site's palette (black, navy, white, orange) across every page with no lime. No lines are drawn over photos anywhere.
 
