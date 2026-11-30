@@ -305,7 +305,7 @@ export function finalCta() {
   let i = 0;
   const board = [...'GAME ON.'].map((ch) => (ch === ' ' ? '<span class="flap__gap"></span>' : flapTile(ch, i++))).join('');
   return `<section class="band band--accent fin" aria-labelledby="fin-h">
-  <div class="band__clip" aria-hidden="true"><span class="fin__lines">${linesSvg()}</span></div>
+  <div class="band__clip" aria-hidden="true"><span class="fin__wear"></span><span class="fin__lines">${linesSvg()}</span><span class="fin__grit"></span><span class="fin__cracks"></span></div>
   <div class="wrap fin__in">
     ${kicker('Your next game is calling', 'fin__k')}
     <h2 class="fin__h" id="fin-h"><span class="sr">Game on.</span><span class="flap" data-flap aria-hidden="true">${board}</span></h2>

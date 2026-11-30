@@ -250,9 +250,13 @@
 .cc__track.is-drift { scroll-snap-type: none; }
 .cc__track::-webkit-scrollbar { display: none; }
 .cc__track:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-lg); }
-.cc__s { --cc-a: 0; position: relative; flex: none; width: var(--cc-w); aspect-ratio: 5 / 4; margin: 0; border-radius: 16px; overflow: hidden; background: var(--iron); scroll-snap-align: center; filter: brightness(max(.32, calc(1 - var(--cc-a) * .62))) saturate(max(.45, calc(1 - var(--cc-a) * .5))); -webkit-box-reflect: below 10px linear-gradient(transparent 62%, rgba(255, 255, 255, .16)); will-change: transform, filter; }
+.cc__s { --cc-a: 0; position: relative; flex: none; width: var(--cc-w); aspect-ratio: 5 / 4; margin: 0; border-radius: 16px; overflow: hidden; background: var(--iron); scroll-snap-align: center; -webkit-box-reflect: below 10px linear-gradient(transparent 62%, rgba(255, 255, 255, .16)); }
+/* photos away from the middle sink into the dark under a shade whose strength follows --cc-a (site.js). Measured on
+   30 Nov 2026: a brightness/saturation filter redrawn on every photo every frame, plus will-change giving all 36
+   photos (the set and its two copies) a layer each, held the turning wall near 20 fps; the shade holds it at 60 */
+.cc__s::after { content: ""; position: absolute; inset: 0; background: #07090a; opacity: calc(var(--cc-a) * .62); pointer-events: none; }
 /* the photo in the middle is shown as it is: full colour, full brightness */
-.cc__s.is-mid { filter: none; }
+.cc__s.is-mid::after { opacity: 0; }
 .cc__btn { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .cc__btn img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 .cc__ui { display: flex; justify-content: center; align-items: center; gap: 14px; }

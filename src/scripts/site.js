@@ -428,9 +428,29 @@
   $$('[data-eye]').forEach((b) => b.addEventListener('click', () => { const i = b.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); }));
   const qs = new URLSearchParams(location.search);
   if (qs.get('role') === 'owner') { const r = $('input[name="role"][value="owner"]'); if (r) r.checked = true; }
+  // register: the photo follows the role (CSS :has); it fades only once someone picks, never on arrival
+  const roleSeg = $('.auth [data-role-seg]'); if (roleSeg) roleSeg.addEventListener('change', () => roleSeg.closest('.auth').classList.add('auth--pick'), { once: true });
   // contact?subject=Listing my court picks that subject, as the current site does
   const subjQ = (qs.get('subject') || '').trim().toLowerCase(); const subjSel = $('select[name="subject"]');
   if (subjQ && subjSel) { const o = [...subjSel.options].find((x) => x.text.trim().toLowerCase() === subjQ); if (o) subjSel.value = o.value; }
+
+  // ---------------------------------------------------------------- cities accordion (home): one panel open at a time. A mouse
+  // opens a panel by pointing at it and keyboard focus opens it too; a touch or pen opens it with the first tap and follows the
+  // link with the next. (Touch screens also send pointer and focus events, so those two only count for a mouse and a keyboard.
+  // A click with no pointer behind it, from Enter or a screen reader, has detail 0 and always follows the link.)
+  $$('[data-cacc]').forEach((box) => {
+    const items = $$('.cacc__item', box);
+    const open = (it) => items.forEach((x) => {
+      x.classList.toggle('is-open', x === it);
+      // an opening panel asks for its full-size photo (closed panels load a small one)
+      const im = x === it && $('img[data-sizes-open]', x); if (im && im.sizes !== im.dataset.sizesOpen) im.sizes = im.dataset.sizesOpen;
+    });
+    items.forEach((it) => {
+      it.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(it); });
+      it.addEventListener('focus', () => { if (it.matches(':focus-visible')) open(it); });
+      it.addEventListener('click', (e) => { if (e.detail > 0 && !it.classList.contains('is-open')) { e.preventDefault(); open(it); } });
+    });
+  });
 
   // ---------------------------------------------------------------- step tabs (How it works): every five seconds the next step,
   // waiting while the pointer is over them; focusing them or picking a tab stops the turning for good
@@ -507,43 +527,56 @@
       copies().forEach((c) => tr.insertBefore(c, orig[0])); copies().forEach((c) => tr.appendChild(c));
     }
     const all = $$('.cc__s', tr); const home = loop ? n : 0;
+    // where each photo's centre sits on the track, read once (and again after a resize), so turning the wall only
+    // writes styles: reading positions between the writes forced a style pass per photo, every frame
+    let geo = null, W2 = 0;
+    const measure = () => { W2 = tr.clientWidth; geo = all.map((s) => s.offsetLeft + s.offsetWidth / 2); };
     const centreOf = (s) => s.offsetLeft - (tr.clientWidth - s.offsetWidth) / 2;
-    const period = () => (loop ? all[n].offsetLeft - all[0].offsetLeft : 0);
-    const step = () => (all[1] ? all[1].offsetLeft - all[0].offsetLeft : tr.clientWidth);
+    const period = () => (loop ? (geo ? geo[n] - geo[0] : all[n].offsetLeft - all[0].offsetLeft) : 0);
+    const step = () => (all[1] ? (geo ? geo[1] - geo[0] : all[1].offsetLeft - all[0].offsetLeft) : tr.clientWidth);
     const pad = (k) => String(k).padStart(2, '0');
-    let raf = 0, cur = home;
+    let raf = 0, cur = home, shown = -1;
     const paint = () => {
-      raf = 0; const W2 = tr.clientWidth; const mid = tr.scrollLeft + W2 / 2; const R = W2 * 0.95; let best = home, bestD = Infinity;
+      raf = 0; if (!geo) measure();
+      const mid = tr.scrollLeft + W2 / 2; const R = W2 * 0.95; let best = home, bestD = Infinity;
       all.forEach((s, i) => {
-        const dx = s.offsetLeft + s.offsetWidth / 2 - mid; const ad = Math.abs(dx);
+        const dx = geo[i] - mid; const ad = Math.abs(dx);
         if (ad < bestD) { bestD = ad; best = i; }
-        if (ad > W2 * 1.4) return;
+        // photos turned past the edge of the wall are not drawn at all (most of the copies, most of the time)
+        const far = ad > W2 * 1.05;
+        if (far !== (s.style.visibility === 'hidden')) s.style.visibility = far ? 'hidden' : '';
+        if (far) return;
         s.style.setProperty('--cc-a', Math.min(1, ad / (W2 * 0.5)).toFixed(3));
         if (RM) return;
         const a = Math.max(-1.2, Math.min(1.2, dx / R));
         s.style.transform = `translate3d(${(R * Math.sin(a) - dx).toFixed(1)}px,0,${(R * (1 - Math.cos(a)) * 0.62).toFixed(1)}px) rotateY(${(-a * 51.6).toFixed(2)}deg)`;
       });
-      cur = best; all.forEach((s, i) => s.classList.toggle('is-mid', i === best));
-      if (count) count.textContent = `${pad((best % n) + 1)} / ${pad(n)}`;
+      cur = best;
+      if (best !== shown) { if (shown >= 0) all[shown].classList.remove('is-mid'); all[best].classList.add('is-mid'); shown = best; if (count) count.textContent = `${pad((best % n) + 1)} / ${pad(n)}`; }
     };
     const req = () => { if (!raf) raf = requestAnimationFrame(paint); };
     // keep the middle copy centred: jumping by one whole set looks identical, so the wall never runs out
-    const wrap = () => { if (!loop) return; const P = period(), base = centreOf(all[home]), half = step() / 2; if (tr.scrollLeft < base - half) { tr.scrollLeft += P; acc += P; } else if (tr.scrollLeft > base + P - half) { tr.scrollLeft -= P; acc -= P; } };
+    const wrap = () => { if (!loop) return; const P = period(), base = geo ? geo[home] - W2 / 2 : centreOf(all[home]), half = step() / 2; if (tr.scrollLeft < base - half) { tr.scrollLeft += P; acc += P; } else if (tr.scrollLeft > base + P - half) { tr.scrollLeft -= P; acc -= P; } };
     let settleT = 0;
     tr.addEventListener('scroll', () => { req(); clearTimeout(settleT); settleT = setTimeout(() => { if (!tr.classList.contains('is-drift')) wrap(); }, 140); }, { passive: true });
-    W.addEventListener('resize', req);
+    W.addEventListener('resize', () => { geo = null; req(); });
     const go = (i, smooth = !RM) => tr.scrollTo({ left: centreOf(all[Math.max(0, Math.min(all.length - 1, i))]), behavior: smooth ? 'smooth' : 'auto' });
     // drift: about a sixth of a photo a second, and only while nobody is interacting
     let acc = 0, last = 0, hold = 0, hovering = false, dragging = false, visible = true;
     const holdFor = (ms) => { hold = performance.now() + ms; };
+    // the loop rests while the wall is off screen or the tab is hidden (it used to run every frame regardless)
+    let ticking = false;
     const tick = (t) => {
+      if (!visible || d.hidden) { ticking = false; last = 0; if (tr.classList.contains('is-drift')) { tr.classList.remove('is-drift'); go(cur, false); } return; }
       const dt = last ? Math.min(64, t - last) / 1000 : 0; last = t;
-      const busy = hovering || dragging || t < hold || !visible || d.hidden || cc.contains(d.activeElement) || $('.lb');
+      const busy = hovering || dragging || t < hold || cc.contains(d.activeElement) || $('.lb');
       if (loop && !RM && !busy) { if (!tr.classList.contains('is-drift')) { tr.classList.add('is-drift'); acc = tr.scrollLeft; } acc += step() * 0.16 * dt; tr.scrollLeft = acc; wrap(); }
       else if (tr.classList.contains('is-drift')) { tr.classList.remove('is-drift'); go(cur); }
       requestAnimationFrame(tick);
     };
-    if ('IntersectionObserver' in W) new IntersectionObserver((en) => { visible = en[0].isIntersecting; }).observe(cc);
+    const run = () => { if (!ticking && visible && !d.hidden) { ticking = true; requestAnimationFrame(tick); } };
+    if ('IntersectionObserver' in W) new IntersectionObserver((en) => { visible = en[0].isIntersecting; run(); }).observe(cc);
+    d.addEventListener('visibilitychange', run);
     cc.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovering = true; });
     cc.addEventListener('pointerleave', () => { hovering = false; holdFor(800); });
     ['touchstart', 'wheel', 'keydown'].forEach((ev) => tr.addEventListener(ev, () => holdFor(3500), { passive: true }));
@@ -563,7 +596,7 @@
       if (!drag) return; const moved = drag.moved; drag = null; dragging = false; holdFor(3000);
       if (moved) { tr.classList.remove('is-drag'); paint(); go(cur); suppress = true; setTimeout(() => { suppress = false; }, 0); }
     });
-    requestAnimationFrame(() => { tr.scrollLeft = centreOf(all[home]); acc = tr.scrollLeft; paint(); requestAnimationFrame(tick); });
+    requestAnimationFrame(() => { tr.scrollLeft = centreOf(all[home]); acc = tr.scrollLeft; paint(); run(); });
   }
   $$('[data-cc]').forEach(initCC);
   W.__srv.cc = initCC;

@@ -99,10 +99,28 @@ and B, "Live board". B was picked, with the staging palette across the whole sit
   section it is Rally X's neon with its words. Motion follows the scroll in Chrome, Edge and Safari; elsewhere, and
   with reduced motion, each seam shows its finished state.
 - Rally X on the home page (client's pick, 27 Nov, option D of five layouts shown): the venue's own black and neon
-  green, and the venue's photo of a player with his paddle, in its natural colours, seen through the brush-stroke X of
-  the Rally X logo, traced from the banner in the venue's photo (`tools/rallyx-x.py`) and sunk in with an inner shadow.
-  `tools/rallyx-fit.py` places the photo so his face and his paddle both show through the X; the same photo, blurred,
-  fills the rest of the X. The X takes the larger half of the section. The only neon green on the site.
+  green, and the brush-stroke X of the Rally X logo, traced from the banner in the venue's photo (`tools/rallyx-x.py`).
+  Since 30 Nov (client): the X is solid, glowing neon, and the backdrop is the venue's wall of paddles, kept subtle
+  (dimmed, a little desaturated) and fading into black on every side from behind the X, so the X pops. A dark gradient
+  sits under the words. The faint speed streaks are gone, because they would now lie over a photo. The X takes the
+  larger half of the section. The only neon green on the site.
+- Register (client, 30 Nov): the photo follows the "Register as" choice. Players see a clay court with a ball on the
+  line, court owners a pickleball court (Unsplash, Jon Matthews). On screens about 1,000 to 1,700px wide the clay-court
+  photo is enlarged a quarter so its ball sits above the headline.
+- Cities on the home page (client, 30 Nov): an accordion card gallery. One city stands open as a full card and the
+  others are slim photo panels with the name running up the side. Hover or keyboard focus opens a panel; on touch the
+  first tap opens it and the next follows the link. At 900px and below the panels stack as bars, each showing its photo
+  beside the name. The /cities/ page keeps its grid of cards.
+- Closing GAME ON. band (client, 30 Nov: "more rustic, vintage... think like Rucker Park"): the orange is aged as
+  weathered court paint, from `tools/fin-texture.py` (seeded). It has faded and grimy patches with paint worn through,
+  grit, a few hairline cracks, darker edges and a light umber wash. The court lines are worn off-white paint. A
+  chain-link fence shadow was tried and dropped, because it read as a grid. The textures weigh 47 KB, cached after the
+  first page.
+- Speed and images (30 Nov): the Rally X photo wall ran near 20 fps. The causes, measured one at a time, were
+  `will-change` on all 36 photos (the set plus two copies), a brightness/saturation filter redrawn on every photo every
+  frame, and copies drawn while off the wall. It now holds 55-60 fps with the same look (a shade instead of the
+  filter). Images come in 600, 800, 1,000, 1,200 and 1,600px at WebP quality 74 (72 at 600). Size hints were fixed
+  where pages fetched more than they showed. Eight key pages now download about a fifth less.
 - Splash (client, 27 Nov, after the idea of React Bits' "Dodge Field", written for this site), desktop only: once the
   logo has served in, a CTA asks "Are you ready to play?", slips away from the pointer and asks "Are you sure?", then
   gives in and glides home as "Get Served.", which opens the site. Keyboard: each Enter is a try; Skip intro, Escape or

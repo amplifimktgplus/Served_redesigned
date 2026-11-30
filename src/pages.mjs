@@ -38,57 +38,38 @@ function phero({ k, h1, lede, crumb, img: im, tone = '', cls = '', extra = '', p
 
 // ============================================================ RALLY X spotlight (home)
 // Option D from the layout options, picked by the client on 27 Nov 2026 and dressed in Rally X's own black and neon
-// green: a photo seen through the brush-stroke X of the Rally X logo (traced from the venue's banner photo by
-// tools/rallyx-x.py), sunk in with an inner shadow. The photo keeps its natural colours (client, 27 Nov 2026). This
-// section is the only neon green on the site; everything else keeps Served's own palette.
+// green. Since 30 Nov 2026 (client): the brush-stroke X of the Rally X logo (traced from the venue's banner photo by
+// tools/rallyx-x.py) is solid, glowing neon, over the venue's wall of paddles kept subtle and fading into black, and
+// darkened under the words (.rxs__bg, .rxs__shade). This section is the only neon green on the site; everything else
+// keeps Served's own palette.
 const RX_X = JSON.parse(readFileSync(new URL('./data/rallyx-x.json', import.meta.url), 'utf8'));
-// the player with the paddle (client, 27 Nov 2026), in natural colours, placed by tools/rallyx-fit.py so his face and
-// his paddle both show through the X (RX_X.fit); the same photo, blurred, fills the rest of the X behind it
-const RX_PHOTO = 'rallyx-forehand';
+// the backdrop: the venue's wall of paddles (client, 30 Nov 2026), decorative, so it carries no alt text
+const RX_PHOTO = 'rallyx-paddle-wall';
 const RX_LEDE = 'Pickleball and tennis under one roof: lime lines on the floor, a wall of paddles and the city right outside. Now open.';
 const rxChips = () => `<p class="chips">${chipSport('Pickleball')}${chipSport('Tennis')}<span class="chip chip--live">Now open</span></p>`;
 const rxCtas = () => ctas(btn('Book Rally X', '/courts/rally-x/availability/'), btn('See Rally X', `/${handleOf(RALLYX)}/`, 'btn--ghost'));
-// the X window: the traced X is drawn once (#rxw-x) and reused for the clip, the glow and the small X in the name
+// the solid X (client, 30 Nov 2026): the traced X is drawn once (#rxw-x) and reused for a soft bloom, a tight halo
+// and the small X in the name. It is the logo's mark, so it is hidden from screen readers (the heading says Rally X).
 function rxWindow() {
-  const { w, h, d, fit } = RX_X, pad = 24, f = fit.feather;
-  if (!fit || fit.photo !== RX_PHOTO) throw new Error('rallyx-x.json: run tools/rallyx-fit.py for the Rally X photo');
-  const src = a(`assets/img/${RX_PHOTO}-${IMAGES[RX_PHOTO].sizes.at(-1)}.webp`);
-  const n = (v) => +v.toFixed(1);
-  return `<svg class="rxw" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}" role="img" aria-label="A player swings a paddle at Rally X, seen through the brush-stroke X of the Rally X logo">
+  const { w, h, d } = RX_X, pad = 24;
+  return `<svg class="rxw" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}" aria-hidden="true" focusable="false">
   <defs>
     <path id="rxw-x" d="${d}" fill-rule="evenodd" clip-rule="evenodd"/>
-    <linearGradient id="rxw-g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcf53a"/><stop offset="1" stop-color="#6fcf3a"/></linearGradient>
-    <clipPath id="rxw-c"><use href="#rxw-x"/></clipPath>
-    <filter id="rxw-glow" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur stdDeviation="9"/></filter>
-    <filter id="rxw-in" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-      <feComponentTransfer in="SourceAlpha" result="out"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
-      <feGaussianBlur in="out" stdDeviation="6" result="soft"/><feOffset in="soft" dx="4" dy="7" result="cast"/>
-      <feGaussianBlur in="out" stdDeviation="2" result="rim"/>
-      <feMerge result="both"><feMergeNode in="cast"/><feMergeNode in="rim"/></feMerge>
-      <feFlood flood-color="#000" flood-opacity=".85"/><feComposite in2="both" operator="in" result="shade"/>
-      <feComposite in="shade" in2="SourceAlpha" operator="in" result="inner"/>
-      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="inner"/></feMerge>
-    </filter>
-    <filter id="rxw-back" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6" edgeMode="duplicate"/><feComponentTransfer><feFuncR type="linear" slope=".85"/><feFuncG type="linear" slope=".85"/><feFuncB type="linear" slope=".85"/></feComponentTransfer></filter>
-    <filter id="rxw-soft" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="${f / 2}"/></filter>
-    <mask id="rxw-fade" maskUnits="userSpaceOnUse" x="${n(fit.x - f)}" y="${n(fit.y - f)}" width="${n(fit.width + 2 * f)}" height="${n(fit.height + 2 * f)}"><rect x="${n(fit.x + f)}" y="${n(fit.y + f)}" width="${n(fit.width - 2 * f)}" height="${n(fit.height - 2 * f)}" fill="#fff" filter="url(#rxw-soft)"/></mask>
+    <filter id="rxw-bloom" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="rxw-halo" x="-6%" y="-10%" width="112%" height="120%"><feGaussianBlur stdDeviation="2"/></filter>
   </defs>
-  <use class="rxw__glow" href="#rxw-x" fill="url(#rxw-g)" filter="url(#rxw-glow)"/>
-  <g filter="url(#rxw-in)"><g clip-path="url(#rxw-c)"><rect width="${w}" height="${h}" fill="#050505"/><g class="rxw__img">
-    <image href="${src}" x="${fit.back.x}" y="${fit.back.y}" width="${fit.back.width}" height="${fit.back.height}" preserveAspectRatio="xMidYMid slice" filter="url(#rxw-back)"/>
-    <image href="${src}" x="${fit.x}" y="${fit.y}" width="${fit.width}" height="${fit.height}" preserveAspectRatio="xMidYMid slice" mask="url(#rxw-fade)"/>
-  </g></g></g>
+  <use class="rxw__glow" href="#rxw-x" fill="#b4f224" filter="url(#rxw-bloom)"/>
+  <use class="rxw__halo" href="#rxw-x" fill="#b4f224" filter="url(#rxw-halo)"/>
+  <use class="rxw__x" href="#rxw-x" fill="#b4f224"/>
 </svg>`;
 }
-// speed streaks like the ones on Rally X's banner, faint, on the black band only (never over a photo)
-const rxStreaks = () => `<svg class="rxs__streaks" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="rxs-sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6fcf3a" stop-opacity="0"/><stop offset="1" stop-color="#dcf53a"/></linearGradient></defs><g fill="url(#rxs-sg)"><path d="M0 300 150 0h18L18 300z"/><path d="M40 360 230-10h10L52 360z"/><path d="M-10 520 120 250h8L-2 520z"/><path d="M1440 470 1290 800h16l150-330z"/><path d="M1400 560 1250 820h12l150-260z"/></g></svg>`;
 function rallySpot(id = 'rx-h') {
   return `<section class="band rxs" aria-labelledby="${id}">
-  <div class="band__clip" aria-hidden="true">${rxStreaks()}</div>
+  <div class="band__clip" aria-hidden="true">${img(RX_PHOTO, { cls: 'rxs__bg', sizes: '(min-width: 1001px) 100vw, 200vw' })}<span class="rxs__shade"></span></div>
   <div class="wrap rxs__in">
     <div class="rxs__copy" data-reveal>
       ${kicker('New on the scene')}
-      <h2 class="d1 rxs__h" id="${id}">Rally<span class="sr"> X</span><svg class="rxs__mini" viewBox="0 0 ${RX_X.w} ${RX_X.h}" aria-hidden="true" focusable="false"><use href="#rxw-x" fill="url(#rxw-g)"/></svg></h2>
+      <h2 class="d1 rxs__h" id="${id}">Rally<span class="sr"> X</span><svg class="rxs__mini" viewBox="0 0 ${RX_X.w} ${RX_X.h}" aria-hidden="true" focusable="false"><use href="#rxw-x" fill="#b4f224"/></svg></h2>
       <p class="lede">${RX_LEDE}</p>
       ${rxChips()}
       ${rxCtas()}
@@ -141,12 +122,18 @@ function home({ path = '/', hero = heroB(), bodyCls = 'pg-home' } = {}) {
     return `<div class="coll__panel" role="tabpanel" id="cp-${c.id}" aria-labelledby="ct-${c.id}"${i ? ' hidden' : ''}>
       <p class="coll__rule">${icon('info')}How we picked: ${c.rule}. <b>${list.length} venue${list.length === 1 ? '' : 's'}</b></p>
       <div class="rail" data-rail-scroll>${list.map((v) => `<a class="mcard" href="${u(`/courts/${v.slug}/availability/`)}" data-tone="${v.tone}">
-        <span class="mcard__img">${img(v.img, { alt: '', sizes: '320px' })}</span>
+        <span class="mcard__img">${img(v.img, { alt: '', sizes: '112px' })}</span>
         <span class="mcard__body">${chipSport(v.sport, 'chip--xs')}<b>${esc(v.name)}</b><small>${esc(v.address)}</small><span class="mcard__foot"><em>${peso(v.rate)} / hr${v.demo ? ' <small>sample</small>' : ''}</em><span class="mcard__go">Book ${icon('arrow')}</span></span></span></a>`).join('')}</div></div>`;
   }).join('');
-  const cityCards = CITIES.map((c) => {
+  // the cities as an accordion card gallery (client, 30 Nov 2026): one city stands open, the rest are slim panels with
+  // their name running up the side (a bar with the name on phones); site.js opens a panel on hover, keyboard focus or a
+  // first tap. The side name is for the eye only; the open card's words name the link.
+  // A closed panel shows a sliver, so it fetches a small file; site.js switches a panel to its open size (data-sizes-open)
+  // as it opens, and the browser then fetches the larger file (before this, all eight fetched their 1600px file).
+  const CACC_OPEN = '(min-width: 901px) 36vw, 100vw', CACC_SHUT = '(min-width: 901px) 120px, 200px';
+  const cityCards = CITIES.map((c, i) => {
     const list = VENUES.filter((v) => v.city === c.name);
-    return `<a class="ccard" href="${u(`/cities/${c.slug}/`)}" data-reveal>${img(c.img, { alt: '', sizes: '(min-width: 900px) 30vw, 80vw' })}<span class="ccard__body"><small>${esc(c.area)}</small><b>${c.name}</b><em>${list.length} venue${list.length > 1 ? 's' : ''} <span class="sep">/</span> ${[...new Set(list.flatMap((v) => v.sports || [v.sport]))].join(', ')}</em></span><span class="ccard__go">${icon('arrow')}</span></a>`;
+    return `<a class="cacc__item${i ? '' : ' is-open'}" href="${u(`/cities/${c.slug}/`)}">${img(c.img, { alt: '', sizes: i ? CACC_SHUT : CACC_OPEN, attrs: `data-sizes-open="${CACC_OPEN}"` })}<span class="cacc__tab" aria-hidden="true">${c.name}</span><span class="cacc__body"><small>${esc(c.area)}</small><b>${c.name}</b><em>${list.length} venue${list.length > 1 ? 's' : ''} <span class="sep">/</span> ${[...new Set(list.flatMap((v) => v.sports || [v.sport]))].join(', ')}</em></span><span class="cacc__go">${icon('arrow')}</span></a>`;
   }).join('');
   const body = `
 ${hero}
@@ -177,7 +164,7 @@ ${howSection()}
 <section class="band band--night cities" aria-labelledby="ci-h">
   <div class="wrap">
     ${sh({ k: 'The city is the playground', h: '<span id="ci-h">Courts across the metro<span class="pd">.</span></span>', lede: CITIES.some((c) => c.slug === 'nasugbu') ? 'From BGC to Diliman, and Pico de Loro when you want the weekend out of town.' : `From BGC to Diliman, across ${CITIES.length} Metro Manila cities.`, cls: 'sh--split' })}
-    <div class="cities__rail" data-rail-scroll>${cityCards}</div>
+    <div class="cacc" data-cacc data-reveal>${cityCards}</div>
     ${ctas(btn('Open the map', '/courts/?view=map', 'btn--ghost'), btn('All cities', '/cities/', 'btn--line'))}
   </div>
 </section>
@@ -502,7 +489,7 @@ ${marquee(['Rally X', 'Pickleball', 'Tennis', 'Now open', 'Rally X', 'Paddles up
   <div class="wrap">
     ${sh({ k: 'On court', h: '<span id="rxg-h">Inside Rally X<span class="pd">.</span></span>', lede: 'Photos supplied by the venue. Swipe or use the arrows, and tap a photo to open it full size.', cls: 'sh--split' })}
   </div>
-  ${carousel(R.photos.map((p) => ({ html: img(p, { alt: alts[p], sizes: '(min-width: 900px) 36vw, 80vw' }), full: a(`assets/img/${p}-${IMAGES[p].sizes.at(-1)}.webp`), alt: alts[p] })), 'Rally X photos')}
+  ${carousel(R.photos.map((p) => ({ html: img(p, { alt: alts[p], sizes: '(max-width: 640px) 76vw, (min-width: 1648px) 560px, 34vw' }), full: a(`assets/img/${p}-${IMAGES[p].sizes.at(-1)}.webp`), alt: alts[p] })), 'Rally X photos')}
 </section>
 <section class="band band--cream rxfacts" id="about" aria-labelledby="rxf-h">
   <div class="wrap rxfacts__in">
@@ -661,9 +648,11 @@ ${phero({ k: 'Contact', h1: 'Contact Us', lede: 'Questions about a booking, or a
 }
 
 // ============================================================ AUTH
-function auth({ path, title, desc, side, form, photo = 'rallyx-ready-position', pos = '50% 30%' }) {
+// ownerPhoto: a second photo shown while "I am a Court Owner" is picked (the register page, client 30 Nov 2026)
+function auth({ path, title, desc, side, form, photo = 'rallyx-ready-position', pos = '50% 30%', photoCls = '', ownerPhoto = '', ownerPos = pos, sizes = '(min-width: 900px) 45vw, 100vw' }) {
+  const owner = ownerPhoto ? img(ownerPhoto, { alt: '', sizes, pos: ownerPos, cls: 'auth__owner' }) : '';
   const body = `<section class="auth">
-  <div class="auth__vis" aria-hidden="true">${img(photo, { alt: '', sizes: '(min-width: 900px) 45vw, 100vw', eager: true, pos })}<span class="auth__scrim"></span><div class="auth__side">${side}</div></div>
+  <div class="auth__vis" aria-hidden="true">${img(photo, { alt: '', sizes, eager: true, pos, cls: photoCls })}${owner}<span class="auth__scrim"></span><div class="auth__side">${side}</div></div>
   <div class="auth__main"><div class="auth__card">${form}</div></div>
 </section>`;
   return layout({ path, title, desc, body, bodyCls: 'pg-auth', sticky: null, noFinal: true });
@@ -681,7 +670,8 @@ function signIn() {
     <p class="auth__alt">Don’t have an account? <a href="${u('/sign-up/')}">Sign up!</a></p>` });
 }
 function signUp() {
-  return auth({ path: '/sign-up/', title: 'Register', desc: 'Create your Served account. Book your court. Start playing, or list your venue as a court owner.', photo: 'rallyx-forehand', pos: '50% 35%',
+  // players see the clay court, court owners the pickleball court (client, 30 Nov 2026)
+  return auth({ path: '/sign-up/', title: 'Register', desc: 'Create your Served account. Book your court. Start playing, or list your venue as a court owner.', photo: 'signup-player', pos: '50% 100%', photoCls: 'auth__ball', ownerPhoto: 'signup-owner', ownerPos: '50% 60%', sizes: '(min-width: 1001px) 66vw, 100vw',
     side: `<p class="kicker"><span class="kicker__ball"></span>Register Now</p><p class="auth__big">Find your court. Book it. Show up. That’s it.</p><p class="auth__small">Served cuts out the calls, the waiting, the guesswork. Just you, the game, and a slot that’s already yours. Register now.</p>`,
     form: `<a class="logo" href="${u('/')}" aria-label="Served. home">${logoMark()}</a><h1 class="d2">Get Served<span class="pd">.</span></h1><p class="auth__sub">Create your account. Book your court. Start playing.</p>
     <form data-auth="register" novalidate>${roleSeg('register')}
