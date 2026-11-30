@@ -462,9 +462,21 @@
   $$('[data-calc]').forEach((c) => {
     // the rate box is optional: the home page's receipt has only the slider (each court sets its own rate)
     const inp = $('[data-calc-rate]', c), rng = $('[data-calc-range]', c), out = (k) => $(`[data-calc-o="${k}"]`, c);
-    const paint = (v) => { const r = Math.max(0, +v || 0); const fee = Math.round(r * 5) / 100; out('rate').textContent = peso(r); out('fee').textContent = '+ ' + peso(fee); out('pays').textContent = peso(r + fee); out('you').textContent = peso(r); };
+    // the same sums as the booking summary: Served's service fee (5%, at least the minimum) and the payment fee range,
+    // from the cheapest method to card, each covering PayMongo's cut plus VAT in full
+    let cfg = {}; try { cfg = JSON.parse(c.dataset.calc || '{}') || {}; } catch (e) { cfg = {}; }
+    const svc = (r) => (r > 0 ? Math.max(cfg.svc || 0, Math.round(r * (cfg.fee || 0.05) * 100) / 100) : 0);
+    const pf = (base, m) => { if (!(base > 0)) return 0; const V = cfg.vat || 1; let T = (base + V * (m.k || 0)) / (1 - V * m.p); if (m.min && m.p * T < m.min) T = base + V * m.min; return Math.ceil(T - base - 1e-9); };
+    const paint = (v) => {
+      const r = Math.max(0, +v || 0); const fee = svc(r); const base = r + fee;
+      const fs = Object.values(cfg.pay || {}).map((m) => pf(base, m)); const lo = fs.length ? Math.min(...fs) : 0, hi = fs.length ? Math.max(...fs) : 0;
+      out('rate').textContent = peso(r); out('fee').textContent = '+ ' + peso(fee);
+      const p = out('payfee'); if (p) p.textContent = `+ ${peso(lo)} to ${peso(hi)}`;
+      out('pays').textContent = `${peso(base + lo)} to ${peso(base + hi)}`; out('you').textContent = peso(r);
+    };
     if (inp) inp.addEventListener('input', () => { if (rng) rng.value = inp.value; paint(inp.value); });
     if (rng) rng.addEventListener('input', () => { if (inp) inp.value = rng.value; paint(rng.value); });
+    paint(rng ? rng.value : inp ? inp.value : 0);
   });
 
   // ---------------------------------------------------------------- help search + topics
@@ -730,6 +742,25 @@
     calBtn.addEventListener('click', () => setCal(cal.hidden));
     // courts + slots
     const rateOf = (h) => (B.rates && B.rates[h]) ? B.rates[h] : { rate: B.rate, label: 'Standard' };
+    // fees: Served's service fee (5%, at least B.svc) and a payment fee grossed up so that PayMongo's cut and the VAT on
+    // it are covered in full (the same sums as src/pages.mjs), rounded up to the peso so it never falls short
+    const svcOf = (sub) => (sub > 0 ? Math.max(B.svc || 0, Math.round(sub * B.fee * 100) / 100) : 0);
+    const payOf = (base, k) => {
+      const m = (B.pay || {})[k]; if (!m || !(base > 0)) return 0;
+      const V = B.vat || 1; let T = (base + V * (m.k || 0)) / (1 - V * m.p);
+      if (m.min && m.p * T < m.min) T = base + V * m.min;
+      return Math.ceil(T - base - 1e-9);
+    };
+    const method = () => { const r = $('input[name="paym"]:checked', el); return r ? r.value : Object.keys(B.pay || {})[0]; };
+    // booked hours come off the board, so the same court hour cannot be sold twice. This preview has no server, so it
+    // reads the bookings kept in this browser; on Served the server holds an hour from the moment a player starts to pay.
+    const booked = (date, courtId) => {
+      const c = B.courts.find((x) => x.id === courtId); if (!c || !date) return [];
+      let all = []; try { all = JSON.parse(localStorage.getItem('srv.bookings') || '[]') || []; } catch (e) { all = []; }
+      return all.filter((b) => b && b.slug === B.slug && b.date === date && b.status !== 'cancelled')
+        .flatMap((b) => (b.lines || []).filter((l) => l.court === c.name).flatMap((l) => l.hours || []));
+    };
+    const takenOn = (date, courtId) => [...((B.taken[date] && B.taken[date][courtId]) || []), ...booked(date, courtId)];
     // the venue's court lines, drawn server side; a venue with more than one sport has a drawing per sport (court.sport)
     const tpls = {}; $$('[data-court-tpl]').forEach((t, i) => { tpls[t.dataset.sport || ''] = t.innerHTML; if (!i) tpls[''] = t.innerHTML; });
     function drawCourts() {
@@ -738,7 +769,7 @@
     courtsBox.addEventListener('click', (e) => { const b = e.target.closest('.cpk'); if (!b) return; st.court = b.dataset.court; drawCourts(); drawSlots(); });
     // whole day: every open hour left on the picked court that day (taken and past hours are skipped)
     const wd = $('[data-wholeday]', el);
-    const freeHours = () => { if (!st.date) return []; const taken = (B.taken[st.date] && B.taken[st.date][st.court]) || []; const nowH = st.date === today ? nowHour() : -1; return B.hours.filter((h) => !taken.includes(h) && h > nowH); };
+    const freeHours = () => { if (!st.date) return []; const taken = takenOn(st.date, st.court); const nowH = st.date === today ? nowHour() : -1; return B.hours.filter((h) => !taken.includes(h) && h > nowH); };
     const syncWD = () => {
       if (!wd) return; const free = freeHours(); const mine = st.picks[st.court] || new Set(); const full = free.length > 0 && free.every((h) => mine.has(h));
       wd.setAttribute('aria-pressed', String(full)); $('span', wd).textContent = full ? 'Clear this court' : 'Whole day on this court'; wd.disabled = !st.date || free.length === 0;
@@ -753,7 +784,7 @@
     });
     function drawSlots() {
       if (!st.date) { slotsBox.innerHTML = '<p class="slots__empty">Choose a date to see times.</p>'; syncWD(); return; }
-      const taken = (B.taken[st.date] && B.taken[st.date][st.court]) || [];
+      const taken = takenOn(st.date, st.court);
       const mine = st.picks[st.court] || new Set();
       const nowH = st.date === today ? nowHour() : -1;
       slotsBox.innerHTML = B.hours.map((h) => {
@@ -779,13 +810,17 @@
     function paintSum() {
       const L = lines(); const hours = L.reduce((n, l) => n + l.hours.length, 0);
       const sub = L.reduce((n, l) => n + l.hours.reduce((m, h) => m + rateOf(h).rate, 0), 0);
-      const fee = Math.round(sub * B.fee * 100) / 100; const total = sub + fee;
+      const fee = svcOf(sub); const base = sub + fee;
+      const fees = Object.keys(B.pay || {}).map((k) => payOf(base, k)); const lo = fees.length ? Math.min(...fees) : 0;
+      const total = base + lo; // the lowest payment fee until the player picks how to pay
+      const pfo = out('payfee'); if (pfo) pfo.textContent = hours ? 'from ' + peso(lo) : peso(0);
+      const tl = out('total-l'); if (tl) tl.textContent = hours ? 'Total from' : 'Total';
       out('date').textContent = st.date ? fmt(st.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : 'Select a date';
       out('picks').innerHTML = L.length ? L.map((l) => `<span>${esc(l.court)}: ${l.hours.map((h) => hh(h)).join(', ')}</span>`).join('') : 'Select a time';
       out('hrs').textContent = `${hours} hour${hours === 1 ? '' : 's'}`; out('hours').textContent = `${hours} hour${hours === 1 ? '' : 's'}`;
       out('sub').textContent = peso(sub); out('fee').textContent = peso(fee);
       animNum(out('total'), st.total, total); animNum(out('total-mini'), st.total, total);
-      st.total = total; st.sub = sub; st.fee = fee; st.hours = hours;
+      st.total = total; st.sub = sub; st.fee = fee; st.base = base; st.hours = hours;
       go.disabled = hours === 0;
       setStep(hours ? 2 : st.date ? 2 : 1);
     }
@@ -862,19 +897,35 @@
       if (!who && !g) { holdPicks(); openSheet(gate()); return; }
       if (who && who.role === 'owner' && (who.mode || 'owner') === 'owner') { openSheet(switchGate()); return; }
       const L = lines(); const by = who ? `${esc(who.first)} ${esc(who.last)}` : `${esc(g.name)} (guest)`;
-      $('[data-pay-sum]', el).innerHTML = `<div class="row"><span>${esc(B.name)}</span><b>${fmt(st.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><span>${l.hours.map((h) => hh(h)).join(', ')}</span></div>`).join('')}<div class="row"><span>Booked by</span><span>${by}</span></div><div class="row"><span>Subtotal</span><span>${peso(st.sub)}</span></div><div class="row"><span>Service fee (5%)</span><span>${peso(st.fee)}</span></div><div class="row t"><span>Total</span><b>${peso(st.total)}</b></div>`;
-      $('[data-pay-label]', el).textContent = 'Pay ' + peso(st.total);
+      st.payHead = `<div class="row"><span>${esc(B.name)}</span><b>${fmt(st.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><span>${l.hours.map((h) => hh(h)).join(', ')}</span></div>`).join('')}<div class="row"><span>Booked by</span><span>${by}</span></div>`;
+      payPaint();
       setStep(3); openSheet(pay);
     });
+    // the payment step: every method shows its own payment fee and total, and the summary follows the one picked
+    function payPaint() {
+      const k = method(); const pf = payOf(st.base, k); st.method = k; st.payFee = pf; st.paid = st.base + pf;
+      $('[data-pay-sum]', el).innerHTML = `${st.payHead || ''}<div class="row"><span>Subtotal</span><span>${peso(st.sub)}</span></div><div class="row"><span>Service fee (5%, at least ${peso(B.svc || 0)})</span><span>${peso(st.fee)}</span></div><div class="row"><span>Payment fee (${esc((B.pay[k] || {}).name || k)})</span><span>${peso(pf)}</span></div><div class="row t"><span>Total</span><b>${peso(st.paid)}</b></div>`;
+      $('[data-pay-label]', el).textContent = 'Pay ' + peso(st.paid);
+      $$('[data-paym-fee]', el).forEach((s) => { const f = payOf(st.base, s.dataset.paymFee); s.textContent = `+${peso(f)} · ${peso(st.base + f)}`; });
+    }
+    $$('input[name="paym"]', el).forEach((r) => r.addEventListener('change', payPaint));
     $('[data-pay-close]', el).addEventListener('click', () => { closeSheet(pay); setStep(2); go.focus(); });
     $('[data-pay-go]', el).addEventListener('click', (e) => {
+      // a last check before the booking is made: an hour booked meanwhile (another tab, another player) is never sold twice
+      const clash = lines().flatMap((l) => { const c = B.courts.find((x) => x.name === l.court); const gone = c ? booked(st.date, c.id) : []; return c ? l.hours.filter((h) => gone.includes(h)).map((h) => [c.id, h]) : []; });
+      if (clash.length) {
+        clash.forEach(([id, h]) => { if (st.picks[id]) st.picks[id].delete(h); });
+        closeSheet(pay); setStep(2); drawCourts(); drawSlots(); paintSum();
+        toast('One of those hours was just booked, so it came off your booking. Check your times and continue.');
+        return;
+      }
       const b = e.currentTarget; b.classList.add('is-busy');
       setTimeout(() => {
         b.classList.remove('is-busy'); closeSheet(pay);
-        const L = lines(); const m = ($('input[name="paym"]:checked', el) || {}).parentElement;
-        $('[data-ticket]', el).innerHTML = `<div class="row"><span>Venue</span><b>${esc(B.name)}</b></div><div class="row"><span>Date</span><b>${fmt(st.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><b>${l.hours.map((h) => hh(h)).join(', ')}</b></div>`).join('')}<div class="row"><span>Paid with</span><b>${m ? esc(m.textContent.trim()) : ''}</b></div><div class="row t"><span>Total</span><b>${peso(st.total)}</b></div>`;
+        const L = lines(); const mName = (B.pay[st.method] || {}).name || '';
+        $('[data-ticket]', el).innerHTML = `<div class="row"><span>Venue</span><b>${esc(B.name)}</b></div><div class="row"><span>Date</span><b>${fmt(st.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><b>${l.hours.map((h) => hh(h)).join(', ')}</b></div>`).join('')}<div class="row"><span>Court price</span><b>${peso(st.sub)}</b></div><div class="row"><span>Service fee</span><b>${peso(st.fee)}</b></div><div class="row"><span>Payment fee (${esc(mName)})</span><b>${peso(st.payFee)}</b></div><div class="row"><span>Paid with</span><b>${esc(mName)}</b></div><div class="row t"><span>Total</span><b>${peso(st.paid)}</b></div>`;
         steps.forEach((s) => { s.classList.add('is-done'); s.classList.remove('is-on'); }); steps[3].classList.add('is-on'); steps[3].classList.remove('is-done');
-        const ref = W.__srv.acct ? W.__srv.acct.addBooking({ venue: B.name, slug: B.slug, address: B.address, date: st.date, lines: L, sub: st.sub, fee: st.fee, total: st.total, paidWith: m ? m.textContent.trim() : '' }) : null;
+        const ref = W.__srv.acct ? W.__srv.acct.addBooking({ venue: B.name, slug: B.slug, address: B.address, date: st.date, lines: L, sub: st.sub, fee: st.fee, payFee: st.payFee, method: st.method, total: st.paid, paidWith: mName }) : null;
         const g = acct() ? null : guest(); const tk = $('[data-ticket]', el);
         if (ref) tk.insertAdjacentHTML('afterbegin', `<div class="row"><span>Reference</span><b>${esc(ref)}</b></div>`);
         // a guest keeps the reference; registering with the same email later brings the booking into the account
@@ -930,9 +981,13 @@
   const hashPw = async (pw, salt) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${pw}`)));
   // a court owner has two views: the owner view (their court page studio) and the player view (book and see bookings)
   const ownerView = (u) => u.role === 'owner' && (u.mode || 'owner') === 'owner';
-  const landing = (u) => (ownerView(u) ? 'owner/studio/' : 'account/');
+  const landing = (u) => (ownerView(u) ? 'owner/' : 'account/');
   const listings = () => LS.get('srv.listings', []);
   const courtHref = (slug) => (String(slug).startsWith('listing-') ? `${R}courts/listing/?id=${encodeURIComponent(slug.slice(8))}` : `${R}courts/${slug}/`);
+  // a listing's own address, served.ph/<handle>. This preview has no server, so /<handle>/ is answered by 404.html,
+  // which forwards to the listing kept in this browser; a listing made before addresses existed keeps its ?id= link.
+  const pageHref = (l) => (l && l.handle ? `${R}${l.handle}/` : `${R}courts/listing/?id=${encodeURIComponent(l ? l.id : '')}`);
+  const addrOf = (l) => (l && l.handle ? `served.ph/${l.handle}` : '');
   // only a path inside this site, never another origin
   const safeNext = () => { const n = qs.get('next') || ''; return /^[a-z0-9][a-z0-9/_\-.?=&]*$/i.test(n) && !n.includes('..') && !n.includes('//') ? n : ''; };
   const goOn = (u) => { location.href = R + (safeNext() || landing(u)); };
@@ -1026,9 +1081,9 @@
       };
       const myListings = () => {
         const mineL = listings().filter((l) => l.owner === u.email);
-        return `<h2 class="d3">Your listings</h2>${mineL.length ? mineL.map((l) => `<article class="bk board"><div class="bk__main"><p class="bk__ref">${esc(l.sport)} <span class="sep">/</span> ${esc(l.city)}</p><h3 class="bk__v">${esc(l.name)}</h3><p class="bk__d">${esc(l.address)}</p><ul class="bk__l"><li><b>${l.courts} court${l.courts > 1 ? 's' : ''}</b>${S.pesoI(l.rate)} an hour</li></ul></div><div class="bk__side"><a class="btn btn--accent btn--sm" href="${courtHref('listing-' + l.id)}"><span>View page</span></a><a class="btn btn--line btn--sm" href="${R}owner/list/?id=${encodeURIComponent(l.id)}"><span>Edit listing</span></a><button class="btn btn--line btn--sm" type="button" data-list-del="${esc(l.id)}"><span>Remove</span></button></div></article>`).join('') : `<div class="acct__empty board"><p>No listings yet. List your venue and it gets its own page that players can book.</p><a class="btn btn--accent" href="${R}owner/list/"><span>List a venue</span></a></div>`}`;
+        return `<h2 class="d3">Your listings</h2>${mineL.length ? mineL.map((l) => `<article class="bk board"><div class="bk__main"><p class="bk__ref">${esc(l.sport)} <span class="sep">/</span> ${esc(l.city)}</p><h3 class="bk__v">${esc(l.name)}</h3><p class="bk__d">${esc(l.address)}</p>${l.handle ? `<p class="bk__d bk__addr">${esc(addrOf(l))}</p>` : ''}<ul class="bk__l"><li><b>${l.courts} court${l.courts > 1 ? 's' : ''}</b>${S.pesoI(l.rate)} an hour</li></ul></div><div class="bk__side"><a class="btn btn--accent btn--sm" href="${pageHref(l)}"><span>View page</span></a><a class="btn btn--line btn--sm" href="${R}owner/list/?id=${encodeURIComponent(l.id)}"><span>Edit listing</span></a><button class="btn btn--line btn--sm" type="button" data-list-del="${esc(l.id)}"><span>Remove</span></button></div></article>`).join('') : `<div class="acct__empty board"><p>No listings yet. List your venue and it gets its own page that players can book.</p><a class="btn btn--accent" href="${R}owner/list/"><span>List a venue</span></a></div>`}`;
       };
-      view.innerHTML = `<div class="acct__grid"><aside class="acct__me board"><span class="acct__av" aria-hidden="true">${esc((u.first || u.email)[0].toUpperCase())}</span><h2 class="d3">${esc(u.first)} ${esc(u.last)}</h2><p>${esc(u.email)}</p><p class="acct__role">${u.role === 'owner' ? (ownerView(u) ? 'Court owner, owner view' : 'Court owner, player view') : 'Player'}</p>${u.role === 'owner' ? `<button class="btn btn--accent btn--block" type="button" data-mode-to="${ownerView(u) ? 'player' : 'owner'}"><span>${ownerView(u) ? 'Switch to player view' : 'Switch to owner view'}</span></button><a class="btn btn--ghost btn--block" href="${R}owner/list/"><span>List a venue</span></a>` : ''}<a class="btn btn--accent btn--block" href="${R}courts/"><span>Book a court</span></a><button class="btn btn--ghost btn--block" type="button" data-signout><span>Sign out</span></button></aside><div class="acct__list">${u.role === 'owner' ? myListings() : ''}<h2 class="d3">Your bookings</h2>${mine.length ? mine.map(card).join('') : `<div class="acct__empty board"><p>No bookings yet. Pick a court, choose your times and they will show here.</p><a class="btn btn--accent" href="${R}courts/"><span>Find a court</span></a></div>`}</div></div>`;
+      view.innerHTML = `<div class="acct__grid"><aside class="acct__me board"><span class="acct__av" aria-hidden="true">${esc((u.first || u.email)[0].toUpperCase())}</span><h2 class="d3">${esc(u.first)} ${esc(u.last)}</h2><p>${esc(u.email)}</p><p class="acct__role">${u.role === 'owner' ? (ownerView(u) ? 'Court owner, owner view' : 'Court owner, player view') : 'Player'}</p>${u.role === 'owner' ? `<button class="btn btn--accent btn--block" type="button" data-mode-to="${ownerView(u) ? 'player' : 'owner'}"><span>${ownerView(u) ? 'Switch to player view' : 'Switch to owner view'}</span></button><a class="btn btn--ghost btn--block" href="${R}owner/"><span>Owner dashboard</span></a><a class="btn btn--ghost btn--block" href="${R}owner/list/"><span>List a venue</span></a>` : ''}<a class="btn btn--accent btn--block" href="${R}courts/"><span>Book a court</span></a><button class="btn btn--ghost btn--block" type="button" data-signout><span>Sign out</span></button></aside><div class="acct__list">${u.role === 'owner' ? myListings() : ''}<h2 class="d3">Your bookings</h2>${mine.length ? mine.map(card).join('') : `<div class="acct__empty board"><p>No bookings yet. Pick a court, choose your times and they will show here.</p><a class="btn btn--accent" href="${R}courts/"><span>Find a court</span></a></div>`}</div></div>`;
     };
     draw();
     view.addEventListener('click', (e) => {
@@ -1046,8 +1101,8 @@
       const c = e.target.closest('[data-cancel]'); if (!c) return;
       if (!c.classList.contains('is-sure')) { c.classList.add('is-sure'); $('span', c).textContent = 'Tap again to cancel'; setTimeout(() => { if (c.isConnected) { c.classList.remove('is-sure'); $('span', c).textContent = 'Cancel booking'; } }, 3000); return; }
       const all = LS.get('srv.bookings', []); const b = all.find((x) => x.id === c.dataset.cancel); if (!b) return;
-      b.status = 'cancelled'; LS.set('srv.bookings', all);
-      toast(c.dataset.late === '1' ? 'Booking cancelled. It was inside 24 hours, so the court price is not refunded.' : 'Booking cancelled. The court price is refunded.');
+      b.status = 'cancelled'; b.refund = c.dataset.late !== '1'; LS.set('srv.bookings', all); // a late cancel keeps the court price for the venue
+      toast(c.dataset.late === '1' ? 'Booking cancelled. It was inside 24 hours, so the court price is not refunded.' : 'Booking cancelled. The court price is refunded; the service fee and payment fee are kept.');
       draw();
     });
   }
@@ -1075,8 +1130,14 @@
 
   // a venue's own pages wear the owner's settings: accent, background, hero photo (under the same gradient) and photos
   const vslug = d.body.dataset.venue;
+  // only a venue's own owner styles its page: a listing wears its settings only when its owner saved them, and a venue
+  // with no owner account in this preview (the venues Served lists, Rally X among them) keeps its own look
+  const ownedCfg = (slug) => {
+    const cfg = pages()[slug]; if (!cfg || !String(slug).startsWith('listing-')) return null;
+    const l = listings().find((x) => 'listing-' + x.id === slug); return l && l.owner === cfg.owner ? cfg : null;
+  };
   if (vslug) {
-    const cfg = pages()[vslug];
+    const cfg = ownedCfg(vslug);
     if (cfg) {
       if (cfg.base) {
         root.style.setProperty('--ink', cfg.base); root.style.setProperty('--ink-2', mix(cfg.base, '#000000', 0.35));
@@ -1113,10 +1174,31 @@
       lf.hidden = false; setMode('owner');
       const editId = qs.get('id'); const existing = editId ? listings().find((l) => l.id === editId && l.owner === u.email) : null;
       if (existing) {
-        ['name', 'sport', 'city', 'address', 'courts', 'surface', 'rate', 'eveningRate', 'open', 'close', 'desc', 'phone'].forEach((k) => { if (lf.elements[k] && existing[k] != null) lf.elements[k].value = existing[k]; });
+        ['name', 'handle', 'sport', 'city', 'address', 'courts', 'surface', 'rate', 'eveningRate', 'open', 'close', 'desc', 'phone'].forEach((k) => { if (lf.elements[k] && existing[k] != null) lf.elements[k].value = existing[k]; });
         $$('input[name="amenities"]', lf).forEach((c) => { c.checked = (existing.amenities || []).includes(c.value); });
+        if (existing.payout) {
+          lf.elements.payMethod.value = existing.payout.method; lf.elements.payName.value = existing.payout.name;
+          lf.elements.payNumber.required = false; lf.elements.payNumber.placeholder = `Ends in ${existing.payout.last4}: leave empty to keep it`;
+        }
         const lab = $('[data-list-label]'); if (lab) lab.textContent = 'Save changes';
       }
+      // the page address, served.ph/<handle>: suggested from the venue name, and it must be free. The same rules hold for
+      // every venue: not one of Served's own sections, not a venue already on Served, not another listing.
+      const listOf = (k) => { try { return JSON.parse(lf.dataset[k] || '[]') || []; } catch (e) { return []; } };
+      const taken = listOf('taken'), reserved = listOf('reserved');
+      const hIn = lf.elements.handle, hMsg = $('[data-handle-msg]', lf), hTip = hMsg ? hMsg.textContent : '';
+      const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '').slice(0, 30);
+      const handleProblem = (h) => {
+        if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(h)) return 'Use 3 to 30 lowercase letters, numbers or hyphens, starting and ending with a letter or number.';
+        if (reserved.includes(h)) return `served.ph/${h} is one of Served’s own pages. Pick another address.`;
+        if (taken.includes(h) || listings().some((l) => l.handle === h && (!existing || l.id !== existing.id))) return `served.ph/${h} is taken. Pick another address.`;
+        return '';
+      };
+      const showHandle = () => { const h = hIn.value; const p = h ? handleProblem(h) : ''; if (hMsg) { hMsg.textContent = p || (h ? `Your page: served.ph/${h}` : hTip); hMsg.classList.toggle('is-bad', !!p); } };
+      let handleTouched = !!(existing && existing.handle);
+      hIn.addEventListener('input', () => { handleTouched = true; hIn.value = hIn.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); showHandle(); });
+      lf.elements.name.addEventListener('input', () => { if (handleTouched) return; hIn.value = slugify(lf.elements.name.value); showHandle(); });
+      if (existing) showHandle();
       lf.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!lf.checkValidity()) { lf.reportValidity(); return; }
@@ -1124,10 +1206,17 @@
         const open = +v('open'), close = +v('close');
         if (close - open < 2) { say(lf, 'Leave at least two hours between opening and closing.'); return; }
         const ev = v('eveningRate');
-        const L = { id: existing ? existing.id : Date.now().toString(36), owner: u.email, name: v('name'), sport: v('sport'), city: v('city'), address: v('address'), courts: Math.max(1, Math.min(20, Math.round(+v('courts')))), surface: v('surface'), rate: +v('rate'), eveningRate: ev ? +ev : null, open, close, amenities: $$('input[name="amenities"]:checked', lf).map((c) => c.value), desc: v('desc'), phone: v('phone'), created: existing ? existing.created : new Date().toISOString(), updated: new Date().toISOString() };
+        const handle = v('handle'); const hp = handleProblem(handle);
+        if (hp) { say(lf, esc(hp)); hIn.focus(); return; }
+        // payouts: where the venue's court price goes. Only the last four digits are kept in this preview.
+        const num = v('payNumber').replace(/\D/g, '');
+        if (num && num.length < 7) { say(lf, 'Enter the full account or mobile number for your payouts.'); lf.elements.payNumber.focus(); return; }
+        const payout = num ? { method: v('payMethod'), name: v('payName'), last4: num.slice(-4) } : existing && existing.payout ? { ...existing.payout, method: v('payMethod'), name: v('payName') } : null;
+        if (!payout) { say(lf, 'Add where your payouts go.'); lf.elements.payNumber.focus(); return; }
+        const L = { id: existing ? existing.id : Date.now().toString(36), owner: u.email, handle, payout, name: v('name'), sport: v('sport'), city: v('city'), address: v('address'), courts: Math.max(1, Math.min(20, Math.round(+v('courts')))), surface: v('surface'), rate: +v('rate'), eveningRate: ev ? +ev : null, open, close, amenities: $$('input[name="amenities"]:checked', lf).map((c) => c.value), desc: v('desc'), phone: v('phone'), created: existing ? existing.created : new Date().toISOString(), updated: new Date().toISOString() };
         if (!LS.set('srv.listings', [L, ...listings().filter((l) => l.id !== L.id)])) return;
-        toast(existing ? 'Listing updated.' : 'Your venue is listed.');
-        location.href = courtHref('listing-' + L.id);
+        toast(existing ? 'Listing updated.' : `Your venue is listed at served.ph/${handle}.`);
+        location.href = pageHref(L);
       });
     }
   }
@@ -1135,8 +1224,43 @@
   if (ml) {
     const L = listings();
     if (L.length) {
-      $('[data-my-listings-grid]', ml).innerHTML = L.map((l) => `<a class="mlc board" href="${courtHref('listing-' + l.id)}"><span class="chip">${esc(l.sport)}</span><b>${esc(l.name)}</b><span>${esc(l.city === 'Other' ? l.address : `${l.address}, ${l.city}`)}</span><em>${S.pesoI(l.rate)} / hr <span class="sep">/</span> ${l.courts} court${l.courts > 1 ? 's' : ''}</em><span class="mlc__go">View and book <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>`).join('');
+      $('[data-my-listings-grid]', ml).innerHTML = L.map((l) => `<a class="mlc board" href="${pageHref(l)}"><span class="chip">${esc(l.sport)}</span><b>${esc(l.name)}</b><span>${esc(l.city === 'Other' ? l.address : `${l.address}, ${l.city}`)}</span><em>${S.pesoI(l.rate)} / hr <span class="sep">/</span> ${l.courts} court${l.courts > 1 ? 's' : ''}</em><span class="mlc__go">View and book <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>`).join('');
       ml.hidden = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- owner dashboard: bookings at my venues, what I receive, fees, payouts
+  // The venue receives the full court price; Served's service fee and the payment fee are paid by the player on top.
+  // A cancellation 24 hours ahead refunds the court price; a later one leaves it with the venue. Fees are never refunded.
+  const dash = $('[data-dash]');
+  if (dash) {
+    const u = me();
+    if (!u || u.role !== 'owner') { const g = $('[data-dash-gate]'); if (g) g.hidden = false; }
+    else {
+      setMode('owner'); dash.hidden = false;
+      const mineL = listings().filter((l) => l.owner === u.email);
+      const all = LS.get('srv.bookings', []);
+      const PAYTO = { bank: 'Bank account', gcash: 'GCash', maya: 'Maya' };
+      const money = (n) => peso(Math.round((n || 0) * 100) / 100);
+      const venue = (l) => {
+        const bs = all.filter((b) => b.slug === 'listing-' + l.id);
+        const kept = (b) => b.status !== 'cancelled' || b.refund === false; // the venue keeps the court price
+        const receive = bs.filter(kept).reduce((n, b) => n + (b.sub || 0), 0);
+        const svc = bs.reduce((n, b) => n + (b.fee || 0), 0), pay = bs.reduce((n, b) => n + (b.payFee || 0), 0);
+        const live = bs.filter((b) => b.status !== 'cancelled').length;
+        const st = (b) => (b.status !== 'cancelled' ? 'Confirmed' : b.refund === false ? 'Cancelled late, court price kept' : 'Cancelled, court price refunded');
+        const who = (b) => (b.guest ? `${b.guestName || 'Guest'} (guest)` : b.email);
+        const rows = bs.map((b) => `<tr><td>${esc(b.id)}</td><td>${fmt(b.date, { day: 'numeric', month: 'short', year: 'numeric' })}</td><td>${(b.lines || []).map((x) => `${esc(x.court)}: ${x.hours.map((h) => hh(h)).join(', ')}`).join('<br>')}</td><td>${esc(who(b))}</td><td>${kept(b) ? money(b.sub) : `<s>${money(b.sub)}</s>`}</td><td>${money(b.fee)}</td><td>${money(b.payFee)}${b.paidWith ? ` <small>${esc(b.paidWith)}</small>` : ''}</td><td>${st(b)}</td></tr>`).join('');
+        const po = l.payout ? `${esc(PAYTO[l.payout.method] || l.payout.method)}, ${esc(l.payout.name)}, ending ${esc(l.payout.last4)}` : 'Not set yet. <a href="' + R + 'owner/list/?id=' + encodeURIComponent(l.id) + '">Add your payout account</a>.';
+        return `<article class="odash__v board">
+          <header class="odash__h"><div><h2 class="d3">${esc(l.name)}</h2><p class="fine">${l.handle ? `<a href="${pageHref(l)}">${esc(addrOf(l))}</a>` : 'No page address yet: <a href="' + R + 'owner/list/?id=' + encodeURIComponent(l.id) + '">choose one</a>'}</p></div>
+            <div class="ctas"><a class="btn btn--line btn--sm" href="${R}owner/studio/"><span>Style your page</span></a><a class="btn btn--line btn--sm" href="${R}owner/list/?id=${encodeURIComponent(l.id)}"><span>Edit listing</span></a></div></header>
+          <dl class="odash__kpi"><div><dt>Bookings</dt><dd>${live}</dd></div><div><dt>You receive</dt><dd>${money(receive)}</dd></div><div><dt>Service fees, paid by players</dt><dd>${money(svc)}</dd></div><div><dt>Payment fees, paid by players</dt><dd>${money(pay)}</dd></div></dl>
+          <p class="odash__po"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg><span>Payouts go to: ${po}</span></p>
+          ${bs.length ? `<div class="odash__scroll"><table class="odash__t"><caption class="sr">Bookings at ${esc(l.name)}</caption><thead><tr><th scope="col">Ref</th><th scope="col">Date</th><th scope="col">Courts and times</th><th scope="col">Player</th><th scope="col">You receive</th><th scope="col">Service fee</th><th scope="col">Payment fee</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="fine">No bookings yet. Share <b>${esc(addrOf(l) || 'your page')}</b> with your players; bookings show here as they come in.</p>`}
+        </article>`;
+      };
+      dash.innerHTML = mineL.length ? mineL.map(venue).join('') : `<div class="acct__empty board"><h2 class="d3">No venues yet</h2><p>List your venue and its bookings, what you receive and your payouts show here.</p><a class="btn btn--accent" href="${R}owner/list/"><span>List your venue</span></a></div>`;
     }
   }
 
@@ -1149,13 +1273,16 @@
     setMode('owner'); // the studio is the owner view
     const swb = $('[data-mode-switch]'); if (swb) swb.addEventListener('click', () => { setMode('player'); location.href = R + 'account/'; });
     const f = $('[data-studio-form]'), frame = $('[data-studio-frame]'), urlEl = $('[data-studio-url]'), view = $('[data-studio-view]'), warn = $('[data-contrast]');
-    // the owner's own listings sit first in the venue list
+    // only the venues this owner listed: nobody can change a page that is not theirs
     const mineL = listings().filter((l) => l.owner === u.email);
-    if (mineL.length) { const g = d.createElement('optgroup'); g.label = 'Your listings'; mineL.forEach((l) => { const o = d.createElement('option'); o.value = 'listing-' + l.id; o.textContent = l.name; g.appendChild(o); }); f.elements.venue.prepend(g); }
+    const owned = mineL.map((l) => 'listing-' + l.id);
+    if (!owned.length) { studio.hidden = true; const none = $('[data-studio-none]'); if (none) none.hidden = false; return; }
+    mineL.forEach((l) => { const o = d.createElement('option'); o.value = 'listing-' + l.id; o.textContent = l.name; f.elements.venue.appendChild(o); });
+    const listingOf = (s) => mineL.find((l) => 'listing-' + l.id === s) || null;
     const all = pages();
-    let slug = Object.keys(all).find((k) => all[k].owner === u.email) || (mineL[0] ? 'listing-' + mineL[0].id : f.elements.venue.value);
+    let slug = owned.find((k) => all[k] && all[k].owner === u.email) || owned[0];
     const cur = () => pages()[slug] || { owner: u.email, accent: '', base: '', hero: false, gallery: [] };
-    const save = (patch) => { const p = pages(); p[slug] = { ...cur(), ...patch, owner: u.email }; LS.set('srv.studio', p); refresh(); };
+    const save = (patch) => { if (!owned.includes(slug)) return; const p = pages(); p[slug] = { ...cur(), ...patch, owner: u.email }; LS.set('srv.studio', p); refresh(); };
     let tReload = null;
     const reload = () => { clearTimeout(tReload); tReload = setTimeout(() => { const h = courtHref(slug); frame.src = `${h}${h.includes('?') ? '&' : '?'}studio=${Date.now()}`; }, 250); };
     const check = () => {
@@ -1176,10 +1303,10 @@
       $$('input[name="accent"]', f).forEach((i) => { i.checked = i.value === (c.accent || ''); });
       if (c.accent) f.elements.accentPick.value = c.accent;
       $$('input[name="base"]', f).forEach((i) => { i.checked = i.value === (c.base || ''); });
-      urlEl.textContent = `served.ph/courts/${slug.startsWith('listing-') ? 'listing' : slug}`; view.href = courtHref(slug);
+      const lst = listingOf(slug); urlEl.textContent = addrOf(lst) || 'served.ph'; view.href = pageHref(lst);
       check(); reload();
     }
-    f.elements.venue.addEventListener('change', () => { slug = f.elements.venue.value; const p = pages(); if (!p[slug]) { p[slug] = { owner: u.email, accent: '', base: '', hero: false, gallery: [] }; LS.set('srv.studio', p); } refresh(); paintHero(); paintGal(); });
+    f.elements.venue.addEventListener('change', () => { if (!owned.includes(f.elements.venue.value)) { f.elements.venue.value = slug; return; } slug = f.elements.venue.value; const p = pages(); if (!p[slug]) { p[slug] = { owner: u.email, accent: '', base: '', hero: false, gallery: [] }; LS.set('srv.studio', p); } refresh(); paintHero(); paintGal(); });
     f.addEventListener('change', (e) => {
       const t = e.target;
       if (t.name === 'accent') save({ accent: t.value });
@@ -1187,7 +1314,7 @@
       if (t.name === 'accentPick') save({ accent: t.value });
     });
     // a custom colour clears the preset ticks, so picking a preset afterwards always registers as a change
-    f.elements.accentPick.addEventListener('input', (e) => { $$('input[name="accent"]', f).forEach((i) => { i.checked = false; }); const p = pages(); p[slug] = { ...cur(), accent: e.target.value, owner: u.email }; LS.set('srv.studio', p); check(); });
+    f.elements.accentPick.addEventListener('input', (e) => { if (!owned.includes(slug)) return; $$('input[name="accent"]', f).forEach((i) => { i.checked = false; }); const p = pages(); p[slug] = { ...cur(), accent: e.target.value, owner: u.email }; LS.set('srv.studio', p); check(); });
     f.elements.hero.addEventListener('change', async (e) => {
       const file = e.target.files[0]; if (!file) return;
       try { await idb.set('hero:' + slug, await shrink(file, 2000)); save({ hero: true }); paintHero(); toast('Hero photo saved.'); } catch (err) { toast('That photo could not be read. Try a JPEG or PNG.'); }
