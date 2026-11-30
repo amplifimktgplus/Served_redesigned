@@ -75,7 +75,7 @@ writeFileSync(join(OUT, 'manifest.webmanifest'), JSON.stringify({
 }, null, 2));
 
 // sitemap, robots (preview: nothing indexed), .nojekyll
-const urls = list.filter((p) => p.path !== '/404' && !p.path.startsWith('/lab/')).map((p) => `  <url><loc>${SITE.url}${p.path.replace(/^\//, '')}</loc></url>`).join('\n');
+const urls = list.filter((p) => p.path !== '/404' && !p.path.startsWith('/lab/') && !p.moved).map((p) => `  <url><loc>${SITE.url}${p.path.replace(/^\//, '')}</loc></url>`).join('\n');
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 writeFileSync(join(OUT, 'robots.txt'), `# Design concept preview: every page is noindex.\nUser-agent: *\nDisallow: /\n`);
 writeFileSync(join(OUT, '.nojekyll'), '');

@@ -1,6 +1,6 @@
 // src/lib.mjs: helpers, layout chrome and shared components for the Served. rebuild.
 // Every URL is written RELATIVE to the page that carries it, so the build serves from any sub-path.
-import { SITE, IMAGES, SPORTS, CITIES, VENUES, RALLYX, CAPTURED_ON, LOGO, VENUE_COUNT, COURT_COUNT, playsSport } from './content.mjs';
+import { SITE, IMAGES, SPORTS, CITIES, VENUES, RALLYX, CAPTURED_ON, LOGO, VENUE_COUNT, COURT_COUNT, playsSport, handleOf } from './content.mjs';
 
 // ---------------------------------------------------------------- page context + url helpers
 let CUR = '/';
@@ -139,14 +139,14 @@ export const courtD = (sport, x, y, w, h, r = 4) => roundRect(x, y, w, h, r) + c
 export function vcard(v, { variant = '', lazy = true } = {}) {
   const sp = sportOf(v.sport);
   return `<article class="vcard ${variant}" data-tone="${sp.tone}" data-tilt data-reveal>
-  <a class="vcard__media" href="${u(`/courts/${v.slug}/`)}" tabindex="-1" aria-hidden="true">${img(v.img, { alt: '', sizes: '(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw' })}${v.featured ? '<span class="ribbon">Featured</span>' : ''}${v.demo ? '<span class="ribbon ribbon--sample">Sample</span>' : ''}</a>
+  <a class="vcard__media" href="${u(`/${handleOf(v)}/`)}" tabindex="-1" aria-hidden="true">${img(v.img, { alt: '', sizes: '(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw' })}${v.featured ? '<span class="ribbon">Featured</span>' : ''}${v.demo ? '<span class="ribbon ribbon--sample">Sample</span>' : ''}</a>
   <div class="vcard__tags">${v.sports && v.sports.length > 1 ? `<span class="vcard__sports">${v.sports.map((s) => chipSport(s)).join('')}</span>` : chipSport(v.sport)}${score(v)}</div>
   <div class="vcard__body">
-    <h3 class="vcard__name"><a href="${u(`/courts/${v.slug}/`)}">${esc(v.name)}</a>${v.demo ? '<span class="sr"> (sample listing)</span>' : ''}</h3>
+    <h3 class="vcard__name"><a href="${u(`/${handleOf(v)}/`)}">${esc(v.name)}</a>${v.demo ? '<span class="sr"> (sample listing)</span>' : ''}</h3>
     <p class="vcard__meta">${icon('pin')}<span>${esc(v.address)}</span><span class="sep">/</span><span>${esc(v.surface)}</span><span class="sep">/</span><span>${v.courts} courts</span></p>
     <p class="vcard__desc">${esc(v.desc)}</p>
     <div class="vcard__foot">${priceTag(v)}${nextTag(v)}</div>
-    <div class="ctas ctas--card"><a class="btn btn--accent btn--sm" href="${u(`/courts/${v.slug}/availability/`)}"><span>Book Now</span>${icon('arrow')}</a><a class="btn btn--ghost btn--sm" href="${u(`/courts/${v.slug}/`)}"><span>View Court</span></a></div>
+    <div class="ctas ctas--card"><a class="btn btn--accent btn--sm" href="${u(`/courts/${v.slug}/availability/`)}"><span>Book Now</span>${icon('arrow')}</a><a class="btn btn--ghost btn--sm" href="${u(`/${handleOf(v)}/`)}"><span>View Court</span></a></div>
   </div>
   <span class="glint" aria-hidden="true"></span>
 </article>`;
@@ -156,14 +156,14 @@ export function vcard(v, { variant = '', lazy = true } = {}) {
 export function rallyCard(cls = '') {
   const R = RALLYX;
   return `<article class="vcard ${cls}" data-tone="heat" data-tilt data-reveal>
-  <a class="vcard__media" href="${u('/courts/rally-x/')}" tabindex="-1" aria-hidden="true">${img(R.img, { alt: '', sizes: '(min-width: 1100px) 33vw, 100vw', pos: '50% 60%' })}<span class="ribbon">Now open</span></a>
+  <a class="vcard__media" href="${u(`/${handleOf(RALLYX)}/`)}" tabindex="-1" aria-hidden="true">${img(R.img, { alt: '', sizes: '(min-width: 1100px) 33vw, 100vw', pos: '50% 60%' })}<span class="ribbon">Now open</span></a>
   <div class="vcard__tags">${chipSport('Pickleball')}${chipSport('Tennis')}</div>
   <div class="vcard__body">
-    <h3 class="vcard__name"><a href="${u('/courts/rally-x/')}">Rally X</a></h3>
+    <h3 class="vcard__name"><a href="${u(`/${handleOf(RALLYX)}/`)}">Rally X</a></h3>
     <p class="vcard__meta">${icon('pin')}<span>${esc(R.address)}</span></p>
     <p class="vcard__desc">${esc(R.desc)}</p>
     <div class="vcard__foot">${priceTag(R)}${nextTag(R)}</div>
-    <div class="ctas ctas--card"><a class="btn btn--accent btn--sm" href="${u('/courts/rally-x/availability/')}"><span>Book Now</span>${icon('arrow')}</a><a class="btn btn--ghost btn--sm" href="${u('/courts/rally-x/')}"><span>View Court</span></a></div>
+    <div class="ctas ctas--card"><a class="btn btn--accent btn--sm" href="${u('/courts/rally-x/availability/')}"><span>Book Now</span>${icon('arrow')}</a><a class="btn btn--ghost btn--sm" href="${u(`/${handleOf(RALLYX)}/`)}"><span>View Court</span></a></div>
   </div>
   <span class="glint" aria-hidden="true"></span>
 </article>`;
@@ -172,14 +172,14 @@ export function rallyCard(cls = '') {
 // a venue that is coming to Served: no price, no booking, a page with a notify form
 export function soonCard(s) {
   return `<article class="vcard vcard--soon" data-tone="${s.tone}" data-tilt data-reveal>
-  <a class="vcard__media" href="${u(`/courts/${s.slug}/`)}" tabindex="-1" aria-hidden="true">${img(s.img, { alt: '', sizes: '(min-width: 1100px) 33vw, 100vw' })}<span class="ribbon ribbon--rust">Opening soon</span></a>
+  <a class="vcard__media" href="${u(`/${handleOf(s)}/`)}" tabindex="-1" aria-hidden="true">${img(s.img, { alt: '', sizes: '(min-width: 1100px) 33vw, 100vw' })}<span class="ribbon ribbon--rust">Opening soon</span></a>
   <div class="vcard__tags">${chipSport(s.sport)}</div>
   <div class="vcard__body">
-    <h3 class="vcard__name"><a href="${u(`/courts/${s.slug}/`)}">${esc(s.name)}</a></h3>
+    <h3 class="vcard__name"><a href="${u(`/${handleOf(s)}/`)}">${esc(s.name)}</a></h3>
     <p class="vcard__meta">${icon('pin')}<span>${esc(s.address)}</span></p>
     <p class="vcard__desc">${esc(s.sport)} courts coming to Served. Rates, hours and courts are announced when booking opens.</p>
     <div class="vcard__foot"><p class="price price--soon"><b>Soon</b><span>on Served.</span></p></div>
-    <div class="ctas ctas--card"><a class="btn btn--ghost btn--sm" href="${u(`/courts/${s.slug}/#notify`)}"><span>Get notified</span>${icon('arrow')}</a></div>
+    <div class="ctas ctas--card"><a class="btn btn--ghost btn--sm" href="${u(`/${handleOf(s)}/#notify`)}"><span>Get notified</span>${icon('arrow')}</a></div>
   </div>
   <span class="glint" aria-hidden="true"></span>
 </article>`;
@@ -221,16 +221,16 @@ function mega() {
         <a class="mega__link" href="${u('/courts/?view=map')}">${icon('map')}<span>Map view<small>See what is near</small></span></a>
         <a class="mega__link" href="${u('/courts/?sort=rating')}">${icon('star')}<span>Top rated<small>Sorted by players</small></span></a>
         <a class="mega__link" href="${u('/sports/')}">${icon('sparkle')}<span>All sports<small>Live and coming soon</small></span></a></div>
-      <a class="mega__card" href="${u('/courts/rally-x/')}">${img('rallyx-now-open', { alt: '', sizes: '280px' })}<span><small>Now on Served</small><b>Rally X</b>Pickleball and tennis, book now</span></a></div>`,
+      <a class="mega__card" href="${u(`/${handleOf(RALLYX)}/`)}">${img('rallyx-now-open', { alt: '', sizes: '280px' })}<span><small>Now on Served</small><b>Rally X</b>Pickleball and tennis, book now</span></a></div>`,
     play: `<div class="mega__cols mega__cols--play">
       <div class="mega__col mega__col--wide"><p class="mega__h">Play mode <em class="soon">Coming soon</em></p><div class="mega__grid mega__grid--2">
       ${['open-play:Open play:users:Join a game near you', 'find-players:Find players:search:Need a fourth?', 'clubs:Club ranking:flag:Your crew, organised', 'tournaments:Tournaments:trophy:Brackets and courts', 'events:Events:ticket:Clinics and socials'].map((x) => { const [id, n, ic, s] = x.split(':'); return `<a class="mega__link" href="${u(`/play/#${id}`)}">${icon(ic)}<span>${n}<small>${s}</small></span></a>`; }).join('')}</div></div>
       <a class="mega__card" href="${u('/play/')}">${img('rallyx-ready-position', { alt: '', sizes: '280px', pos: '50% 30%' })}<span><small>Concept preview</small><b>Who’s playing?</b>See how Play mode will work</span></a></div>`,
     pricing: `<div class="mega__cols mega__cols--sm">
       <div class="mega__col"><p class="mega__h">Pricing</p>
-      <a class="mega__link" href="${u('/pricing/#players')}">${icon('user')}<span>For players<small>Venue rate plus a 5% service fee</small></span></a>
+      <a class="mega__link" href="${u('/pricing/#players')}">${icon('user')}<span>For players<small>Venue rate, 5% service fee and a payment fee</small></span></a>
       <a class="mega__link" href="${u('/pricing/#owners')}">${icon('court')}<span>For court owners<small>₱0 to list, every month</small></span></a></div>
-      <div class="mega__note board"><p class="mega__h">Player pays</p><p class="mega__num">Rate + 5%</p><p>Each court sets its own hourly rate. The player pays it plus a 5% service fee; the venue receives its full rate.</p></div></div>`,
+      <div class="mega__note board"><p class="mega__h">Player pays</p><p class="mega__num">Rate + 5% + payment fee</p><p>Each court sets its own hourly rate. The player pays it plus Served’s 5% service fee (at least ₱25) and a payment fee that depends on how they pay; the venue receives its full rate.</p></div></div>`,
     list: `<div class="mega__cols mega__cols--sm">
       <div class="mega__col"><p class="mega__h">For venues</p>
       <a class="mega__link" href="${u('/list-your-court/')}">${icon('info')}<span>How listing works<small>Three steps to your first booking</small></span></a>
@@ -284,7 +284,7 @@ export function stickyBar(kind = 'site', v = null) {
     return `<aside class="stick" data-stick aria-label="Book ${esc(v.name)}" hidden><div class="stick__in">
       <span class="stick__thumb">${img(v.img, { alt: '', sizes: '56px' })}</span>
       <p class="stick__txt"><b>${esc(v.name)}</b><small>${peso(v.rate)} / hr${v.sample ? ' (sample)' : ''} <span class="sep">/</span> <span data-next-short="${esc(v.open.join(','))}">Next: ${fmtDate(v.open[0])}</span></small></p>
-      <div class="stick__acts"><a class="btn btn--accent btn--sm" href="${CUR === `/courts/${v.slug}/` ? '#book' : u(`/courts/${v.slug}/availability/`)}"><span>Book a slot</span>${icon('arrow')}</a></div>
+      <div class="stick__acts"><a class="btn btn--accent btn--sm" href="${CUR === `/${handleOf(v)}/` ? '#book' : u(`/courts/${v.slug}/availability/`)}"><span>Book a slot</span>${icon('arrow')}</a></div>
       <button class="stick__x" type="button" data-stick-x aria-label="Hide this bar">${icon('close')}</button></div></aside>`;
   }
   return `<aside class="stick" data-stick aria-label="Quick booking" hidden><div class="stick__in">
@@ -346,7 +346,7 @@ export function footer() {
     </div>
     <div class="ftr__cols">
       ${col('Info', [['Home', '/'], ['Tournaments', '/play/#tournaments'], ['Court Gallery', '/gallery/'], ['Club Ranking', '/courts/?sort=rating'], ['Events', '/play/#events'], ['Registration', '/sign-up/'], ['Staff sign in', '/staff/sign-in/']])}
-      ${col('Courts', [['All courts', '/courts/'], ['Pickleball', '/sports/pickleball/'], ['Tennis', '/sports/tennis/'], ['Badminton', '/sports/badminton/'], ['Cities', '/cities/'], ['Rally X', '/courts/rally-x/']])}
+      ${col('Courts', [['All courts', '/courts/'], ['Pickleball', '/sports/pickleball/'], ['Tennis', '/sports/tennis/'], ['Badminton', '/sports/badminton/'], ['Cities', '/cities/'], ['Rally X', `/${handleOf(RALLYX)}/`]])}
       ${col('Served.', [['About', '/about/'], ['Play mode', '/play/'], ['Pricing', '/pricing/'], ['List Your Court', '/list-your-court/'], ['Help and FAQ', '/help/'], ['Contact Us', '/contact/']])}
     </div>
   </div>

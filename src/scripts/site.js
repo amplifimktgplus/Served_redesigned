@@ -462,9 +462,21 @@
   $$('[data-calc]').forEach((c) => {
     // the rate box is optional: the home page's receipt has only the slider (each court sets its own rate)
     const inp = $('[data-calc-rate]', c), rng = $('[data-calc-range]', c), out = (k) => $(`[data-calc-o="${k}"]`, c);
-    const paint = (v) => { const r = Math.max(0, +v || 0); const fee = Math.round(r * 5) / 100; out('rate').textContent = peso(r); out('fee').textContent = '+ ' + peso(fee); out('pays').textContent = peso(r + fee); out('you').textContent = peso(r); };
+    // the same sums as the booking summary: Served's service fee (5%, at least the minimum) and the payment fee range,
+    // from the cheapest method to card, each covering PayMongo's cut plus VAT in full
+    let cfg = {}; try { cfg = JSON.parse(c.dataset.calc || '{}') || {}; } catch (e) { cfg = {}; }
+    const svc = (r) => (r > 0 ? Math.max(cfg.svc || 0, Math.round(r * (cfg.fee || 0.05) * 100) / 100) : 0);
+    const pf = (base, m) => { if (!(base > 0)) return 0; const V = cfg.vat || 1; let T = (base + V * (m.k || 0)) / (1 - V * m.p); if (m.min && m.p * T < m.min) T = base + V * m.min; return Math.ceil(T - base - 1e-9); };
+    const paint = (v) => {
+      const r = Math.max(0, +v || 0); const fee = svc(r); const base = r + fee;
+      const fs = Object.values(cfg.pay || {}).map((m) => pf(base, m)); const lo = fs.length ? Math.min(...fs) : 0, hi = fs.length ? Math.max(...fs) : 0;
+      out('rate').textContent = peso(r); out('fee').textContent = '+ ' + peso(fee);
+      const p = out('payfee'); if (p) p.textContent = `+ ${peso(lo)} to ${peso(hi)}`;
+      out('pays').textContent = `${peso(base + lo)} to ${peso(base + hi)}`; out('you').textContent = peso(r);
+    };
     if (inp) inp.addEventListener('input', () => { if (rng) rng.value = inp.value; paint(inp.value); });
     if (rng) rng.addEventListener('input', () => { if (inp) inp.value = rng.value; paint(rng.value); });
+    paint(rng ? rng.value : inp ? inp.value : 0);
   });
 
   // ---------------------------------------------------------------- help search + topics
@@ -730,6 +742,25 @@
     calBtn.addEventListener('click', () => setCal(cal.hidden));
     // courts + slots
     const rateOf = (h) => (B.rates && B.rates[h]) ? B.rates[h] : { rate: B.rate, label: 'Standard' };
+    // fees: Served's service fee (5%, at least B.svc) and a payment fee grossed up so that PayMongo's cut and the VAT on
+    // it are covered in full (the same sums as src/pages.mjs), rounded up to the peso so it never falls short
+    const svcOf = (sub) => (sub > 0 ? Math.max(B.svc || 0, Math.round(sub * B.fee * 100) / 100) : 0);
+    const payOf = (base, k) => {
+      const m = (B.pay || {})[k]; if (!m || !(base > 0)) return 0;
+      const V = B.vat || 1; let T = (base + V * (m.k || 0)) / (1 - V * m.p);
+      if (m.min && m.p * T < m.min) T = base + V * m.min;
+      return Math.ceil(T - base - 1e-9);
+    };
+    const method = () => { const r = $('input[name="paym"]:checked', el); return r ? r.value : Object.keys(B.pay || {})[0]; };
+    // booked hours come off the board, so the same court hour cannot be sold twice. This preview has no server, so it
+    // reads the bookings kept in this browser; on Served the server holds an hour from the moment a player starts to pay.
+    const booked = (date, courtId) => {
+      const c = B.courts.find((x) => x.id === courtId); if (!c || !date) return [];
+      let all = []; try { all = JSON.parse(localStorage.getItem('srv.bookings') || '[]') || []; } catch (e) { all = []; }
+      return all.filter((b) => b && b.slug === B.slug && b.date === date && b.status !== 'cancelled')
+        .flatMap((b) => (b.lines || []).filter((l) => l.court === c.name).flatMap((l) => l.hours || []));
+    };
+    const takenOn = (date, courtId) => [...((B.taken[date] && B.taken[date][courtId]) || []), ...booked(date, courtId)];
     // the venue's court lines, drawn server side; a venue with more than one sport has a drawing per sport (court.sport)
     const tpls = {}; $$('[data-court-tpl]').forEach((t, i) => { tpls[t.dataset.sport || ''] = t.innerHTML; if (!i) tpls[''] = t.innerHTML; });
     function drawCourts() {
@@ -738,7 +769,7 @@
     courtsBox.addEventListener('click', (e) => { const b = e.target.closest('.cpk'); if (!b) return; st.court = b.dataset.court; drawCourts(); drawSlots(); });
     // whole day: every open hour left on the picked court that day (taken and past hours are skipped)
     const wd = $('[data-wholeday]', el);
-    const freeHours = () => { if (!st.date) return []; const taken = (B.taken[st.date] && B.taken[st.date][st.court]) || []; const nowH = st.date === today ? nowHour() : -1; return B.hours.filter((h) => !taken.includes(h) && h > nowH); };
+    const freeHours = () => { if (!st.date) return []; const taken = takenOn(st.date, st.court); const nowH = st.date === today ? nowHour() : -1; return B.hours.filter((h) => !taken.includes(h) && h > nowH); };
     const syncWD = () => {
       if (!wd) return; const free = freeHours(); const mine = st.picks[st.court] || new Set(); const full = free.length > 0 && free.every((h) => mine.has(h));
       wd.setAttribute('aria-pressed', String(full)); $('span', wd).textContent = full ? 'Clear this court' : 'Whole day on this court'; wd.disabled = !st.date || free.length === 0;
@@ -753,7 +784,7 @@
     });
     function drawSlots() {
       if (!st.date) { slotsBox.innerHTML = '<p class="slots__empty">Choose a date to see times.</p>'; syncWD(); return; }
-      const taken = (B.taken[st.date] && B.taken[st.date][st.court]) || [];
+      const taken = takenOn(st.date, st.court);
       const mine = st.picks[st.court] || new Set();
       const nowH = st.date === today ? nowHour() : -1;
       slotsBox.innerHTML = B.hours.map((h) => {
@@ -779,13 +810,17 @@
     function paintSum() {
       const L = lines(); const hours = L.reduce((n, l) => n + l.hours.length, 0);
       const sub = L.reduce((n, l) => n + l.hours.reduce((m, h) => m + rateOf(h).rate, 0), 0);
-      const fee = Math.round(sub * B.fee * 100) / 100; const total = sub + fee;
+      const fee = svcOf(sub); const base = sub + fee;
+      const fees = Object.keys(B.pay || {}).map((k) => payOf(base, k)); const lo = fees.length ? Math.min(...fees) : 0;
+      const total = base + lo; // the lowest payment fee until the player picks how to pay
+      const pfo = out('payfee'); if (pfo) pfo.textContent = hours ? 'from ' + peso(lo) : peso(0);
+      const tl = out('total-l'); if (tl) tl.textContent = hours ? 'Total from' : 'Total';
       out('date').textContent = st.date ? fmt(st.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : 'Select a date';
       out('picks').innerHTML = L.length ? L.map((l) => `<span>${esc(l.court)}: ${l.hours.map((h) => hh(h)).join(', ')}</span>`).join('') : 'Select a time';
       out('hrs').textContent = `${hours} hour${hours === 1 ? '' : 's'}`; out('hours').textContent = `${hours} hour${hours === 1 ? '' : 's'}`;
       out('sub').textContent = peso(sub); out('fee').textContent = peso(fee);
       animNum(out('total'), st.total, total); animNum(out('total-mini'), st.total, total);
-      st.total = total; st.sub = sub; st.fee = fee; st.hours = hours;
+      st.total = total; st.sub = sub; st.fee = fee; st.base = base; st.hours = hours;
       go.disabled = hours === 0;
       setStep(hours ? 2 : st.date ? 2 : 1);
     }
@@ -862,19 +897,35 @@
       if (!who && !g) { holdPicks(); openSheet(gate()); return; }
       if (who && who.role === 'owner' && (who.mode || 'owner') === 'owner') { openSheet(switchGate()); return; }
       const L = lines(); const by = who ? `${esc(who.first)} ${esc(who.last)}` : `${esc(g.name)} (guest)`;
-      $('[data-pay-sum]', el).innerHTML = `<div class="row"><span>${esc(B.name)}</span><b>${fmt(st.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><span>${l.hours.map((h) => hh(h)).join(', ')}</span></div>`).join('')}<div class="row"><span>Booked by</span><span>${by}</span></div><div class="row"><span>Subtotal</span><span>${peso(st.sub)}</span></div><div class="row"><span>Service fee (5%)</span><span>${peso(st.fee)}</span></div><div class="row t"><span>Total</span><b>${peso(st.total)}</b></div>`;
-      $('[data-pay-label]', el).textContent = 'Pay ' + peso(st.total);
+      st.payHead = `<div class="row"><span>${esc(B.name)}</span><b>${fmt(st.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><span>${l.hours.map((h) => hh(h)).join(', ')}</span></div>`).join('')}<div class="row"><span>Booked by</span><span>${by}</span></div>`;
+      payPaint();
       setStep(3); openSheet(pay);
     });
+    // the payment step: every method shows its own payment fee and total, and the summary follows the one picked
+    function payPaint() {
+      const k = method(); const pf = payOf(st.base, k); st.method = k; st.payFee = pf; st.paid = st.base + pf;
+      $('[data-pay-sum]', el).innerHTML = `${st.payHead || ''}<div class="row"><span>Subtotal</span><span>${peso(st.sub)}</span></div><div class="row"><span>Service fee (5%, at least ${peso(B.svc || 0)})</span><span>${peso(st.fee)}</span></div><div class="row"><span>Payment fee (${esc((B.pay[k] || {}).name || k)})</span><span>${peso(pf)}</span></div><div class="row t"><span>Total</span><b>${peso(st.paid)}</b></div>`;
+      $('[data-pay-label]', el).textContent = 'Pay ' + peso(st.paid);
+      $$('[data-paym-fee]', el).forEach((s) => { const f = payOf(st.base, s.dataset.paymFee); s.textContent = `+${peso(f)} · ${peso(st.base + f)}`; });
+    }
+    $$('input[name="paym"]', el).forEach((r) => r.addEventListener('change', payPaint));
     $('[data-pay-close]', el).addEventListener('click', () => { closeSheet(pay); setStep(2); go.focus(); });
     $('[data-pay-go]', el).addEventListener('click', (e) => {
+      // a last check before the booking is made: an hour booked meanwhile (another tab, another player) is never sold twice
+      const clash = lines().flatMap((l) => { const c = B.courts.find((x) => x.name === l.court); const gone = c ? booked(st.date, c.id) : []; return c ? l.hours.filter((h) => gone.includes(h)).map((h) => [c.id, h]) : []; });
+      if (clash.length) {
+        clash.forEach(([id, h]) => { if (st.picks[id]) st.picks[id].delete(h); });
+        closeSheet(pay); setStep(2); drawCourts(); drawSlots(); paintSum();
+        toast('One of those hours was just booked, so it came off your booking. Check your times and continue.');
+        return;
+      }
       const b = e.currentTarget; b.classList.add('is-busy');
       setTimeout(() => {
         b.classList.remove('is-busy'); closeSheet(pay);
-        const L = lines(); const m = ($('input[name="paym"]:checked', el) || {}).parentElement;
-        $('[data-ticket]', el).innerHTML = `<div class="row"><span>Venue</span><b>${esc(B.name)}</b></div><div class="row"><span>Date</span><b>${fmt(st.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><b>${l.hours.map((h) => hh(h)).join(', ')}</b></div>`).join('')}<div class="row"><span>Paid with</span><b>${m ? esc(m.textContent.trim()) : ''}</b></div><div class="row t"><span>Total</span><b>${peso(st.total)}</b></div>`;
+        const L = lines(); const mName = (B.pay[st.method] || {}).name || '';
+        $('[data-ticket]', el).innerHTML = `<div class="row"><span>Venue</span><b>${esc(B.name)}</b></div><div class="row"><span>Date</span><b>${fmt(st.date, { weekday: 'long', day: 'numeric', month: 'long' })}</b></div>${L.map((l) => `<div class="row"><span>${esc(l.court)}</span><b>${l.hours.map((h) => hh(h)).join(', ')}</b></div>`).join('')}<div class="row"><span>Court price</span><b>${peso(st.sub)}</b></div><div class="row"><span>Service fee</span><b>${peso(st.fee)}</b></div><div class="row"><span>Payment fee (${esc(mName)})</span><b>${peso(st.payFee)}</b></div><div class="row"><span>Paid with</span><b>${esc(mName)}</b></div><div class="row t"><span>Total</span><b>${peso(st.paid)}</b></div>`;
         steps.forEach((s) => { s.classList.add('is-done'); s.classList.remove('is-on'); }); steps[3].classList.add('is-on'); steps[3].classList.remove('is-done');
-        const ref = W.__srv.acct ? W.__srv.acct.addBooking({ venue: B.name, slug: B.slug, address: B.address, date: st.date, lines: L, sub: st.sub, fee: st.fee, total: st.total, paidWith: m ? m.textContent.trim() : '' }) : null;
+        const ref = W.__srv.acct ? W.__srv.acct.addBooking({ venue: B.name, slug: B.slug, address: B.address, date: st.date, lines: L, sub: st.sub, fee: st.fee, payFee: st.payFee, method: st.method, total: st.paid, paidWith: mName }) : null;
         const g = acct() ? null : guest(); const tk = $('[data-ticket]', el);
         if (ref) tk.insertAdjacentHTML('afterbegin', `<div class="row"><span>Reference</span><b>${esc(ref)}</b></div>`);
         // a guest keeps the reference; registering with the same email later brings the booking into the account

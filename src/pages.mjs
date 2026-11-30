@@ -1,6 +1,6 @@
 // src/pages.mjs: one function per page type. Captured words are carried verbatim; new pages are written for Served.
 import { readFileSync } from 'node:fs';
-import { SITE, SPORTS, CITIES, VENUES, RALLYX, SOON, VENUE_COUNT, COURT_COUNT, playsSport, courtsFor, COLLECTIONS, FAQ, PLAY, ROADMAP, CREDITS, CAPTURED_ON, IMAGES } from './content.mjs';
+import { SITE, SPORTS, CITIES, VENUES, RALLYX, SOON, VENUE_COUNT, COURT_COUNT, playsSport, courtsFor, COLLECTIONS, FAQ, PLAY, ROADMAP, CREDITS, CAPTURED_ON, IMAGES, handleOf, RESERVED_HANDLES } from './content.mjs';
 import { layout, u, a, esc, peso, json, dot, fmtDate, img, icon, kicker, sh, btn, ctas, chipSport, score, priceTag, nextTag, courtSvg, courtD, logoMark, carousel,
   vcard, rallyCard, soonCard, marquee, divider, faqList, sportOf, amenityIcon, setPage } from './lib.mjs';
 
@@ -10,7 +10,17 @@ const numWord = (n, cap = false) => { const w = NUM_WORDS[n] || String(n); retur
 const minRate = (list) => Math.min(...list.filter((v) => !v.sample).map((v) => v.rate)); // a sample rate never sets a 'from' price
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([t, h], i) => i === items.length - 1 ? `<li aria-current="page">${esc(t)}</li>` : `<li><a href="${u(h)}">${esc(t)}</a></li>`).join('')}</ol></nav>`;
 const demoNote = (t = 'Preview build: this form does not send anything.') => `<p class="demo-note">${icon('info')}${t}</p>`;
-const venueHref = (v) => u(`/courts/${v.slug}/`);
+const venueHref = (v) => u(`/${handleOf(v)}/`); // a venue's own address: served.ph/<handle>
+// fees, the same sums as js/site.js: Served's service fee (5%, at least ₱25), and a payment fee grossed up so that
+// PayMongo's cut and the VAT on it are covered in full, rounded up to the peso
+const svcFee = (sub) => (sub > 0 ? Math.max(SITE.serviceMin, Math.round(sub * SITE.feeRate * 100) / 100) : 0);
+const payFee = (base, m) => {
+  if (!(base > 0)) return 0;
+  const V = SITE.payVat; let T = (base + V * (m.k || 0)) / (1 - V * m.p);
+  if (m.min && m.p * T < m.min) T = base + V * m.min;
+  return Math.ceil(T - base - 1e-9);
+};
+const payRange = (sub) => { const b = sub + svcFee(sub); const f = Object.values(SITE.payFees).map((m) => payFee(b, m)); return { lo: Math.min(...f), hi: Math.max(...f), base: b }; };
 // a venue's own header and footer (layout own): its sections, on its page or linked back to from its booking pages
 const ownOf = (v, onPage) => {
   const at = (id) => (onPage ? `#${id}` : `${venueHref(v)}#${id}`);
@@ -37,7 +47,7 @@ const RX_X = JSON.parse(readFileSync(new URL('./data/rallyx-x.json', import.meta
 const RX_PHOTO = 'rallyx-forehand';
 const RX_LEDE = 'Pickleball and tennis under one roof: lime lines on the floor, a wall of paddles and the city right outside. Now open.';
 const rxChips = () => `<p class="chips">${chipSport('Pickleball')}${chipSport('Tennis')}<span class="chip chip--live">Now open</span></p>`;
-const rxCtas = () => ctas(btn('Book Rally X', '/courts/rally-x/availability/'), btn('See Rally X', '/courts/rally-x/', 'btn--ghost'));
+const rxCtas = () => ctas(btn('Book Rally X', '/courts/rally-x/availability/'), btn('See Rally X', `/${handleOf(RALLYX)}/`, 'btn--ghost'));
 // the X window: the traced X is drawn once (#rxw-x) and reused for the clip, the glow and the small X in the name
 function rxWindow() {
   const { w, h, d, fit } = RX_X, pad = 24, f = fit.feather;
@@ -198,9 +208,9 @@ ${howSection()}
         <li data-reveal style="--i:2"><b>Manage your court bookings with ease</b><p>Monitor all bookings you receive, forecast upcoming bookings or even generate reports with ease, all for free.</p></li>
       </ol>
       <a class="link link--ink" href="${u('/sign-up/?role=owner')}">List your court now ${icon('arrow')}</a>
-      <div class="receipt" data-calc data-reveal><p class="receipt__h">How a booking pays out</p>
+      <div class="receipt" data-calc="${json({ fee: SITE.feeRate, svc: SITE.serviceMin, pay: SITE.payFees, vat: SITE.payVat })}" data-reveal><p class="receipt__h">How a booking pays out</p>
         <label class="receipt__rate"><span>Your court rate</span><b data-calc-o="rate">${peso(500)}.00</b><input class="calc__range" type="range" min="200" max="2000" step="50" value="500" data-calc-range aria-label="Your court rate per hour"></label>
-        <dl><div><dt>Service fee, paid by the player</dt><dd data-calc-o="fee">+ ${peso(25)}.00</dd></div><div class="tot"><dt>Player pays</dt><dd data-calc-o="pays">${peso(525)}.00</dd></div><div class="you"><dt>You receive</dt><dd data-calc-o="you">${peso(500)}.00</dd></div></dl>
+        <dl><div><dt>Service fee, paid by the player</dt><dd data-calc-o="fee">+ ${peso(svcFee(500))}.00</dd></div><div><dt>Payment fee, by how they pay</dt><dd data-calc-o="payfee">+ ${peso(payRange(500).lo)} to ${peso(payRange(500).hi)}</dd></div><div class="tot"><dt>Player pays</dt><dd data-calc-o="pays">${peso(payRange(500).base + payRange(500).lo)} to ${peso(payRange(500).base + payRange(500).hi)}</dd></div><div class="you"><dt>You receive</dt><dd data-calc-o="you">${peso(500)}.00</dd></div></dl>
         <p class="receipt__f">No monthly fee and no commission</p>
         <p class="receipt__note">For illustration only: slide to try a rate. Each court sets its own price, so these figures may not match an actual court's rate.</p></div>
     </div>
@@ -301,9 +311,9 @@ ${phero({ k: 'Courts', h1: 'Find Your Court', lede: 'Every court on Served is re
 // ============================================================ BOOKING WIDGET
 function bookData(v) {
   // max: no cap. The current site's 4 hours per court was lifted at the client's request (27 Nov 2026), whole day included
-  return { slug: v.slug, name: v.name, rate: v.rate, fee: v.booking.feeRate ?? SITE.feeRate, max: SITE.maxHours, hours: v.booking.hours,
+  return { slug: v.slug, name: v.name, rate: v.rate, fee: v.booking.feeRate ?? SITE.feeRate, svc: SITE.serviceMin, pay: SITE.payFees, vat: SITE.payVat, max: SITE.maxHours, hours: v.booking.hours,
     rates: v.booking.rates, courts: v.booking.courts, open: v.open, full: v.full, taken: v.booking.taken, address: v.address,
-    links: { venue: u(`/courts/${v.slug}/`), availability: u(`/courts/${v.slug}/availability/`), slots: u(`/courts/${v.slug}/slots/`), courts: u('/courts/'), signin: u('/sign-in/') } };
+    links: { venue: u(`/${handleOf(v)}/`), availability: u(`/courts/${v.slug}/availability/`), slots: u(`/courts/${v.slug}/slots/`), courts: u('/courts/'), signin: u('/sign-in/') } };
 }
 function booking(v, mode) {
   const evening = v.booking.rates && Object.values(v.booking.rates).some((r) => r.label !== 'Standard');
@@ -335,8 +345,8 @@ function booking(v, mode) {
         <div class="sum__body">
           <h3 class="d4" id="sum-h">Your selection</h3>
           <p class="sum__note">Nothing is reserved until payment.</p>
-          <dl class="sum__dl"><div><dt>Venue</dt><dd>${esc(v.name)}</dd></div><div><dt>Date</dt><dd data-sum-date>Select a date</dd></div><div class="sum__picks"><dt>Booking</dt><dd data-sum-picks>Select a time</dd></div><div><dt>Hours</dt><dd data-sum-hrs>0 hours</dd></div><div><dt>Rate</dt><dd>${peso(v.rate)} / hr${v.sample ? ', sample' : ''} (exclusive of service fees)</dd></div><div><dt>Subtotal</dt><dd data-sum-sub>${peso(0)}.00</dd></div><div><dt>Service fee (5%)</dt><dd data-sum-fee>${peso(0)}.00</dd></div></dl>
-          <div class="sum__total"><span>Total</span><b data-sum-total>${peso(0)}.00</b></div>
+          <dl class="sum__dl"><div><dt>Venue</dt><dd>${esc(v.name)}</dd></div><div><dt>Date</dt><dd data-sum-date>Select a date</dd></div><div class="sum__picks"><dt>Booking</dt><dd data-sum-picks>Select a time</dd></div><div><dt>Hours</dt><dd data-sum-hrs>0 hours</dd></div><div><dt>Rate</dt><dd>${peso(v.rate)} / hr${v.sample ? ', sample' : ''} (exclusive of service fees)</dd></div><div><dt>Subtotal</dt><dd data-sum-sub>${peso(0)}.00</dd></div><div><dt>Service fee (5%, at least ${peso(SITE.serviceMin)})</dt><dd data-sum-fee>${peso(0)}.00</dd></div><div><dt>Payment fee <small>(set by how you pay)</small></dt><dd data-sum-payfee>${peso(0)}.00</dd></div></dl>
+          <div class="sum__total"><span data-sum-total-l>Total</span><b data-sum-total>${peso(0)}.00</b></div>
         </div>
         <button class="btn btn--accent btn--lg sum__go" type="button" data-continue disabled><span>Continue to payment</span>${icon('arrow')}</button>
         <p class="sum__refund">${icon('shield')}Court price refunded if you cancel 24 hours before your slot.</p>
@@ -348,7 +358,7 @@ function booking(v, mode) {
     <p class="kicker"><span class="kicker__ball"></span>Step 3 of 4</p><h2 class="d3" id="pay-h">Payment</h2>
     <div class="pay__sum" data-pay-sum></div>
     <fieldset class="paym"><legend>Pay with</legend>
-      ${[['gcash', 'GCash', 'wallet'], ['maya', 'Maya', 'wallet'], ['qrph', 'QR Ph', 'qr'], ['card', 'Card', 'card'], ['bank', 'Bank', 'bank']].map(([k, n, ic], i) => `<label class="paym__o"><input type="radio" name="paym" value="${k}"${i ? '' : ' checked'}><span>${icon(ic)}${n}</span></label>`).join('')}
+      ${[['gcash', 'GCash', 'wallet'], ['maya', 'Maya', 'wallet'], ['qrph', 'QR Ph', 'qr'], ['card', 'Card', 'card'], ['bank', 'Bank', 'bank']].map(([k, n, ic], i) => `<label class="paym__o"><input type="radio" name="paym" value="${k}"${i ? '' : ' checked'}><span>${icon(ic)}${n}<small class="paym__fee" data-paym-fee="${k}"></small></span></label>`).join('')}
     </fieldset>
     <p class="pay__hold">${icon('clock')}The court is held while you pay, so nothing is double-booked.</p>
     <button class="btn btn--accent btn--lg pay__go" type="button" data-pay-go><span data-pay-label>Pay</span>${icon('arrow')}</button>
@@ -408,7 +418,7 @@ ${booking(v, 'venue')}
       <ul class="rules">
         <li>${icon('shield')}<span>Nothing is reserved until payment.</span></li>
         <li>${icon('clock')}<span>Book by the hour, or the whole day.</span></li>
-        <li>${icon('wallet')}<span>A 5% service fee is shown before you pay.</span></li>
+        <li>${icon('wallet')}<span>Served’s 5% service fee and the payment fee are shown before you pay.</span></li>
         <li>${icon('check')}<span>Court price refunded if you cancel 24 hours before your slot.</span></li>
       </ul>
     </div>
@@ -443,7 +453,7 @@ ${booking(v, 'venue')}
   </div>
 </section>
 `;
-  return layout({ path: `/courts/${v.slug}/`, title: `${v.name}`, desc: `${v.desc} ${v.address}. ${peso(v.rate)} / hr. Check live availability and book on Served.`, body, active: 'courts', bodyCls: 'pg-venue', sticky: 'venue', venue: v, own: ownOf(v, true),
+  return layout({ path: `/${handleOf(v)}/`, title: `${v.name}`, desc: `${v.desc} ${v.address}. ${peso(v.rate)} / hr. Check live availability and book on Served.`, body, active: 'courts', bodyCls: 'pg-venue', sticky: 'venue', venue: v, own: ownOf(v, true),
     schema: { '@context': 'https://schema.org', '@type': 'SportsActivityLocation', name: v.name, description: v.desc, address: { '@type': 'PostalAddress', streetAddress: v.area, addressLocality: v.city, addressCountry: 'PH' }, ...(v.reviewCount ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: v.rating, reviewCount: v.reviewCount } } : {}), amenityFeature: v.amenities.map((x) => ({ '@type': 'LocationFeatureSpecification', name: x, value: true })) } });
 }
 
@@ -453,7 +463,7 @@ function bookPage(v, mode) {
 <section class="bhero band band--night" data-tone="${v.tone}">
   <div class="band__clip" aria-hidden="true"><figure class="bhero__bg">${img(v.img, { alt: '', sizes: '100vw', eager: true })}</figure><span class="vhero__scrim"></span></div>
   <div class="wrap bhero__in">
-    ${crumbs([[v.name, `/courts/${v.slug}/`], ['Availability', `/courts/${v.slug}/availability/`], ...(isSlots ? [['Time & court', `/courts/${v.slug}/slots/`]] : [])])}
+    ${crumbs([[v.name, `/${handleOf(v)}/`], ['Availability', `/courts/${v.slug}/availability/`], ...(isSlots ? [['Time & court', `/courts/${v.slug}/slots/`]] : [])])}
     <div class="bhero__row">
       <div><h1 class="d1">${isSlots ? 'Pick Your Slot' : 'Check Availability'}</h1>
       <p class="lede" data-sel-line>${isSlots ? `Selected: <b data-sel-date>${fmtDate(v.open[0], { day: 'numeric', month: 'long', year: 'numeric' })}</b> at ${esc(v.name)}` : `Orange days have open slots at ${esc(v.name)} . Pick one to choose your time.`}</p></div>
@@ -505,7 +515,7 @@ ${marquee(['Rally X', 'Pickleball', 'Tennis', 'Now open', 'Rally X', 'Paddles up
     </ul>
   </div>
 </section>`;
-  return layout({ path: '/courts/rally-x/', title: 'Rally X: pickleball and tennis, now open', desc: 'Rally X is now open for pickleball and tennis. Check availability and book a court on Served.', body, active: 'courts', bodyCls: 'pg-venue pg-rx', ogImg: 'og-served.jpg', sticky: 'venue', venue: R, own: ownOf(R, true) });
+  return layout({ path: `/${handleOf(R)}/`, title: 'Rally X: pickleball and tennis, now open', desc: 'Rally X is now open for pickleball and tennis. Check availability and book a court on Served.', body, active: 'courts', bodyCls: 'pg-venue pg-rx', ogImg: 'og-served.jpg', sticky: 'venue', venue: R, own: ownOf(R, true) });
 }
 
 // ============================================================ OPENING SOON (a venue coming to Served: its own page, a notify form)
@@ -541,7 +551,7 @@ function soonPage(s) {
     </ul>
   </div>
 </section>`;
-  return layout({ path: `/courts/${s.slug}/`, title: `${s.name}: opening soon`, desc: `${s.name}, ${s.address}. Booking on Served opens soon: get notified.`, body, active: 'courts', bodyCls: 'pg-venue pg-soon', sticky: null,
+  return layout({ path: `/${handleOf(s)}/`, title: `${s.name}: opening soon`, desc: `${s.name}, ${s.address}. Booking on Served opens soon: get notified.`, body, active: 'courts', bodyCls: 'pg-venue pg-soon', sticky: null,
     own: { name: s.name, short: s.short, address: s.address, home: '#top', links: [['About', '#about']], cta: ['Get notified', '#notify'] } });
 }
 
@@ -551,10 +561,10 @@ function pricing() {
 ${phero({ k: 'Pricing', h1: 'Simple Pricing', lede: 'Free to search and compare courts, and free for court owners to list.', crumb: [['Home', '/'], ['Pricing', '/pricing/']], img: 'live-cta-court', cls: 'phero--short' })}
 <section class="band band--night prc" id="players" aria-labelledby="pp-h">
   <div class="wrap prc__grid">
-    <div class="prc__head" data-reveal>${kicker('Players')}<h2 class="d1" id="pp-h">For Players</h2><p class="lede">Searching and comparing courts costs nothing. You pay the venue’s rate plus a 5% service fee, shown before you pay.</p>${ctas(btn('Find a court', '/courts/'))}</div>
+    <div class="prc__head" data-reveal>${kicker('Players')}<h2 class="d1" id="pp-h">For Players</h2><p class="lede">Searching and comparing courts costs nothing. You pay the venue’s rate, plus Served’s 5% service fee and a small payment fee, both shown before you pay.</p>${ctas(btn('Find a court', '/courts/'))}</div>
     <div class="prc__cards">
-      <article class="pcard" data-reveal data-spotlight><span class="pcard__ic">${icon('wallet')}</span><h3>A clear service fee</h3><p>Court cards show the venue’s hourly rate. Served adds a 5% service fee at checkout, listed on the order summary before you pay. It is not refunded if you cancel.</p></article>
-      <article class="pcard" data-reveal data-spotlight><span class="pcard__ic">${icon('shield')}</span><h3>Cancel with notice</h3><p>Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee is kept.</p></article>
+      <article class="pcard" data-reveal data-spotlight><span class="pcard__ic">${icon('wallet')}</span><h3>Two clear fees</h3><p>Court cards show the venue’s hourly rate. At checkout Served adds a 5% service fee (at least ${peso(SITE.serviceMin)}) and a payment fee that covers what your payment method costs. Each method shows its fee before you pay, and card costs the most. Both fees are on the order summary, and neither is refunded if you cancel.</p></article>
+      <article class="pcard" data-reveal data-spotlight><span class="pcard__ic">${icon('shield')}</span><h3>Cancel with notice</h3><p>Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee and the payment fee are kept.</p></article>
       <article class="pcard" data-reveal data-spotlight><span class="pcard__ic">${icon('bolt')}</span><h3>Booking alerts</h3><p>Confirmations and reminders for every reservation, kept in your account alongside your booking history.</p></article>
     </div>
   </div>
@@ -566,10 +576,10 @@ ${phero({ k: 'Pricing', h1: 'Simple Pricing', lede: 'Free to search and compare 
       <article class="plan board" data-reveal><p class="plan__tag">No subscription</p><h3 class="d3">Free listing</h3><p>Everything you need to take bookings online, for every venue you run.</p><p class="plan__price"><b>₱0</b><span>to list, every month</span></p>
         <ul class="ticks">${['Unlimited venues and courts', 'Public listing with a live availability calendar', 'Online payments by GCash, Maya, QR Ph, bank and card', 'Owner dashboard and front-desk walk-in bookings', 'Payouts to your bank, GCash or Maya'].map((x) => `<li>${icon('check')}${x}</li>`).join('')}</ul>
         ${ctas(btn('List your venue free', '/sign-up/?role=owner'))}</article>
-      <article class="calc board" data-calc data-reveal><p class="plan__tag">How a booking pays out</p><h3 class="d3">You keep the full court price</h3><p>Served’s 5% service fee is added on top for the player. It never comes out of your share.</p>
+      <article class="calc board" data-calc="${json({ fee: SITE.feeRate, svc: SITE.serviceMin, pay: SITE.payFees, vat: SITE.payVat })}" data-reveal><p class="plan__tag">How a booking pays out</p><h3 class="d3">You keep the full court price</h3><p>Served’s 5% service fee and the payment fee are added on top for the player. Neither comes out of your share.</p>
         <label class="field calc__in"><span class="field__l">Your court rate</span><input type="number" inputmode="numeric" min="100" max="10000" step="50" value="500" data-calc-rate aria-describedby="calc-note"><span class="calc__peso">₱</span></label>
         <input class="calc__range" type="range" min="200" max="2000" step="50" value="500" data-calc-range aria-label="Court rate slider">
-        <dl class="calc__dl"><div><dt>Your court rate</dt><dd data-calc-o="rate">${peso(500)}.00</dd></div><div><dt>Service fee, paid by the player</dt><dd data-calc-o="fee">+ ${peso(25)}.00</dd></div><div class="tot"><dt>Player pays</dt><dd data-calc-o="pays">${peso(525)}.00</dd></div><div class="you"><dt>You receive</dt><dd data-calc-o="you">${peso(500)}.00</dd></div></dl>
+        <dl class="calc__dl"><div><dt>Your court rate</dt><dd data-calc-o="rate">${peso(500)}.00</dd></div><div><dt>Service fee, paid by the player</dt><dd data-calc-o="fee">+ ${peso(svcFee(500))}.00</dd></div><div><dt>Payment fee, by how they pay</dt><dd data-calc-o="payfee">+ ${peso(payRange(500).lo)} to ${peso(payRange(500).hi)}</dd></div><div class="tot"><dt>Player pays</dt><dd data-calc-o="pays">${peso(payRange(500).base + payRange(500).lo)} to ${peso(payRange(500).base + payRange(500).hi)}</dd></div><div class="you"><dt>You receive</dt><dd data-calc-o="you">${peso(500)}.00</dd></div></dl>
         <p class="fine" id="calc-note">No monthly fee and no commission. Paid out to the account you verify with us. For illustration only: each court sets its own price, so these figures may not match an actual court's rate.</p></article>
     </div>
     <ol class="psteps">
@@ -579,7 +589,7 @@ ${phero({ k: 'Pricing', h1: 'Simple Pricing', lede: 'Free to search and compare 
     </ol>
   </div>
 </section>`;
-  return layout({ path: '/pricing/', title: 'Simple Pricing', desc: 'Free to search and compare courts, and free for court owners to list. Players pay the venue rate plus a 5% service fee.', body, active: 'pricing', bodyCls: 'pg-pricing' });
+  return layout({ path: '/pricing/', title: 'Simple Pricing', desc: 'Free to search and compare courts, and free for court owners to list. Players pay the venue rate plus a 5% service fee and a payment fee.', body, active: 'pricing', bodyCls: 'pg-pricing' });
 }
 
 // ============================================================ LIST YOUR COURT
@@ -591,7 +601,7 @@ ${phero({ k: 'For venues', h1: 'List Your Court', lede: 'We already built the tr
     ${sh({ k: 'Three steps', h: '<span id="hl-h">How Listing Works</span>', lede: 'Three steps from sign up to your first booking.', cls: 'sh--center' })}
     <ol class="lyc__steps">
       <li class="lyc__step" data-reveal style="--i:0" data-spotlight><span class="lyc__n">01</span><h3>Create an owner account</h3><p>Register as a Court Owner. It takes a minute and costs nothing to start.</p><a class="link" href="${u('/sign-up/?role=owner')}">Register Now ${icon('arrow')}</a></li>
-      <li class="lyc__step" data-reveal style="--i:1" data-spotlight><span class="lyc__n">02</span><h3>Build your venue page</h3><p>Add photos, courts, surface, hours and your hourly rate, then set your brand colour.</p><a class="link" href="${u('/courts/bgc-turf-pickleball-hub/')}">See an example ${icon('arrow')}</a></li>
+      <li class="lyc__step" data-reveal style="--i:1" data-spotlight><span class="lyc__n">02</span><h3>Build your venue page</h3><p>Add photos, courts, surface, hours and your hourly rate, then set your brand colour.</p><a class="link" href="${u(`/${handleOf(RALLYX)}/`)}">See an example ${icon('arrow')}</a></li>
       <li class="lyc__step" data-reveal style="--i:2" data-spotlight><span class="lyc__n">03</span><h3>Take bookings</h3><p>Players book and pay through Served. Track every reservation from the owner dashboard.</p><a class="link" href="${u('/pricing/#owners')}">See pricing ${icon('arrow')}</a></li>
     </ol>
   </div>
@@ -826,12 +836,12 @@ ${phero({ k: 'Help', h1: 'Help centre', lede: 'Fees, cancellations, payments and
   ${sh({ k: 'Policies', h: '<span id="pol-h">The fine print, not so fine<span class="pd">.</span></span>', cls: 'sh--center' })}
   <div class="pol__grid">
     <article class="polc" data-reveal><span>${icon('shield')}</span><h3>Booking</h3><p>Nothing is reserved until payment. The court is held while you pay, so nothing is double-booked.</p></article>
-    <article class="polc" data-reveal><span>${icon('clock')}</span><h3>Cancellation</h3><p>Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee is kept.</p></article>
-    <article class="polc" data-reveal><span>${icon('wallet')}</span><h3>Service fee</h3><p>Served adds a 5% service fee at checkout, listed on the order summary before you pay.</p></article>
+    <article class="polc" data-reveal><span>${icon('clock')}</span><h3>Cancellation</h3><p>Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee and the payment fee are kept.</p></article>
+    <article class="polc" data-reveal><span>${icon('wallet')}</span><h3>Fees</h3><p>Served adds a 5% service fee (at least ${peso(SITE.serviceMin)}) and a payment fee that depends on how you pay, both listed on the order summary before you pay.</p></article>
     <article class="polc" data-reveal><span>${icon('card')}</span><h3>Payments</h3><p>Online payments by GCash, Maya, QR Ph, bank and card.</p></article>
   </div>
 </div></section>`;
-  return layout({ path: '/help/', title: 'Help centre and FAQ', desc: 'How booking works on Served: the 5% service fee, 24-hour cancellation, payments by GCash, Maya, QR Ph, bank and card, and listing your court.', body, bodyCls: 'pg-help',
+  return layout({ path: '/help/', title: 'Help centre and FAQ', desc: 'How booking works on Served: the 5% service fee and payment fee, 24-hour cancellation, payments by GCash, Maya, QR Ph, bank and card, and listing your court.', body, bodyCls: 'pg-help',
     schema: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } });
 }
 
@@ -857,7 +867,11 @@ ${phero({ k: 'About', h1: 'Finding a game is the easy part<span class="pd">.</sp
 // ============================================================ 404
 function notFound() {
   setPage('/');
-  const body = `<section class="nf band band--night"><div class="band__clip" aria-hidden="true"><span class="band__grid"></span></div><div class="wrap nf__in"><p class="nf__code" aria-hidden="true">4<span class="nf__ball"></span>4</p><h1 class="d1">Out of bounds<span class="pd">.</span></h1><p class="lede">That page is not on the court. Try a search, or head back to the baseline.</p>${ctas(btn('Find a court', '/courts/'), btn('Home', '/', 'btn--ghost'))}</div></section>`;
+  // a new owner's address, served.ph/<handle>: this preview has no server, and a new listing lives only in its owner's
+  // browser, so GitHub Pages answers that address with this page. If a listing in this browser has the handle, go to
+  // its page; on Served the server serves the page at the address itself.
+  const resolve = `<script>(function(){try{var b=new URL(document.baseURI).pathname,p=location.pathname;if(p.indexOf(b)!==0)return;var h=decodeURIComponent(p.slice(b.length)).replace(/\\/+$/,'').toLowerCase();if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(h))return;var L=JSON.parse(localStorage.getItem('srv.listings')||'[]')||[];for(var i=0;i<L.length;i++){if(L[i]&&L[i].handle===h){location.replace(b+'courts/listing/?id='+encodeURIComponent(L[i].id)+'&at='+encodeURIComponent(h));return;}}}catch(e){}})();</script>`;
+  const body = `${resolve}<section class="nf band band--night"><div class="band__clip" aria-hidden="true"><span class="band__grid"></span></div><div class="wrap nf__in"><p class="nf__code" aria-hidden="true">4<span class="nf__ball"></span>4</p><h1 class="d1">Out of bounds<span class="pd">.</span></h1><p class="lede">That page is not on the court. Try a search, or head back to the baseline.</p>${ctas(btn('Find a court', '/courts/'), btn('Home', '/', 'btn--ghost'))}</div></section>`;
   return layout({ path: '/', title: 'Out of bounds', desc: 'Page not found.', body, noFinal: true }).replace('<html lang="en-PH" class="no-js" data-root="./">', '<html lang="en-PH" class="no-js" data-root="./" data-404>');
 }
 
@@ -877,7 +891,6 @@ function account() {
 const STUDIO_ACCENTS = [['Served orange', '#ff6b18'], ['Gold', '#f5b301'], ['Sunset', '#ef4444'], ['Sky', '#38bdf8'], ['Violet', '#a78bfa'], ['Mint', '#34d399'], ['Chalk', '#f4f4f2']];
 const STUDIO_BASES = [['Black', '#0a0a0a'], ['Navy', '#101a2e'], ['Court green', '#0c2419'], ['Clay', '#2a130b'], ['Plum', '#1f1230']];
 function studio() {
-  const venues = [...VENUES.map((v) => [v.slug, v.name]), ['rally-x', 'Rally X']];
   const body = `<section class="band band--night studio">
   <div class="wrap">
     <header class="sh sh--split">${kicker('For court owners')}<h1 class="d1">Your court page<span class="pd">.</span></h1><p class="lede">Make your venue's page feel like your own site: your colours, your hero photo, your gallery. A dark gradient always sits over the hero so your name and buttons stay easy to read.</p></header>
@@ -886,12 +899,17 @@ function studio() {
       <p>The studio is for court owners. Register as an owner, or sign in, and you will come straight back here.</p>
       ${ctas(btn('Register as an owner', '/sign-up/?role=owner&next=owner/studio/'), btn('Sign in', '/sign-in/?role=owner&next=owner/studio/', 'btn--ghost'))}
     </div>
+    <div class="studio__gate board" data-studio-none hidden>
+      <h2 class="d3">List your venue first</h2>
+      <p>The studio styles the pages of the venues you own. List your venue and its page shows here, at its own address.</p>
+      ${ctas(btn('List your venue', '/owner/list/'))}
+    </div>
     <div class="studio__grid" data-studio hidden>
-      <div class="studio__tools"><a class="btn btn--accent btn--sm" href="${u('/owner/list/')}">${icon('plus')}<span>List a new venue</span></a><button class="btn btn--line btn--sm" type="button" data-mode-switch="player">${icon('user')}<span>Switch to player view</span></button></div>
+      <div class="studio__tools"><a class="btn btn--accent btn--sm" href="${u('/owner/list/')}">${icon('plus')}<span>List a new venue</span></a><a class="btn btn--line btn--sm" href="${u('/owner/')}"><span>Owner dashboard</span></a><button class="btn btn--line btn--sm" type="button" data-mode-switch="player">${icon('user')}<span>Switch to player view</span></button></div>
       <form class="studio__panel board" data-studio-form>
         <fieldset class="studio__f"><legend class="field__l">Your venue</legend>
-          <label class="field"><span class="sr">Your venue</span><select name="venue">${venues.map(([s, n]) => `<option value="${s}">${esc(n)}</option>`).join('')}</select></label>
-          <p class="fine">In this preview you can claim any listed venue. On Served you would manage the venues on your owner account.</p></fieldset>
+          <label class="field"><span class="sr">Your venue</span><select name="venue"></select></label>
+          <p class="fine">Only the venues you own are here: nobody else can change your page, and you cannot change theirs.</p></fieldset>
         <fieldset class="studio__f"><legend class="field__l">Accent colour</legend>
           <div class="swatches">${STUDIO_ACCENTS.map(([n, c]) => `<label class="swatch" style="--sw:${c}"><input type="radio" name="accent" value="${c}"><span><i></i>${n}</span></label>`).join('')}<label class="swatch swatch--pick"><input type="color" name="accentPick" value="#ff6b18" aria-label="Any colour"><span>Any colour</span></label></div>
           <p class="studio__warn" data-contrast role="status"></p></fieldset>
@@ -927,8 +945,9 @@ function ownerList() {
   const body = `<section class="band band--night olist"><div class="wrap">
   <header class="sh sh--split">${kicker('For court owners')}<h1 class="d1">List your venue<span class="pd">.</span></h1><p class="lede">Tell players what you have. Your listing gets its own page, shows in the courts directory and takes bookings straight away. You can change anything later.</p></header>
   <div class="studio__gate board" data-list-gate hidden><h2 class="d3">Sign in as a court owner</h2><p>Listing a venue is for court owners. Register as an owner, or sign in, and you will come straight back here.</p>${ctas(btn('Register as an owner', '/sign-up/?role=owner&next=owner/list/'), btn('Sign in', '/sign-in/?role=owner&next=owner/list/', 'btn--ghost'))}</div>
-  <form class="olist__form board" data-list-form hidden novalidate>
+  <form class="olist__form board" data-list-form hidden novalidate data-taken="${json([...VENUES, RALLYX, ...SOON].map(handleOf))}" data-reserved="${json(RESERVED_HANDLES)}">
     <div class="cform__row"><label class="field"><span class="field__l">Venue name</span><input name="name" required maxlength="60" placeholder="e.g. Kapitolyo Pickle Club" autocomplete="organization"></label><label class="field"><span class="field__l">Sport</span><select name="sport" required>${SPORTS.filter((s) => s.live).map((s) => `<option>${s.name}</option>`).join('')}</select>${icon('chev', 'field__i')}</label></div>
+    <label class="field olist__addr"><span class="field__l">Your page address</span><span class="olist__url"><span class="olist__pre" aria-hidden="true">served.ph/</span><input name="handle" required minlength="3" maxlength="30" pattern="[a-z0-9][a-z0-9\\-]{1,28}[a-z0-9]" placeholder="yourcourt" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="handle-msg"></span><small class="fine" id="handle-msg" data-handle-msg>Lowercase letters, numbers and hyphens, 3 to 30 characters. Players, your QR code and your share links use this address.</small></label>
     <div class="cform__row"><label class="field"><span class="field__l">City</span><select name="city" required>${CITIES.map((c) => `<option>${c.name}</option>`).join('')}<option>Other</option></select>${icon('chev', 'field__i')}</label><label class="field"><span class="field__l">Street and area</span><input name="address" required maxlength="80" placeholder="e.g. 12 East Capitol Drive, Kapitolyo"></label></div>
     <div class="cform__row"><label class="field"><span class="field__l">Courts on site</span><input name="courts" type="number" required min="1" max="20" value="2"></label><label class="field"><span class="field__l">Surface</span><select name="surface">${LIST_SURFACES.map((s) => `<option>${s}</option>`).join('')}</select>${icon('chev', 'field__i')}</label></div>
     <div class="cform__row"><label class="field"><span class="field__l">Rate per hour (₱)</span><input name="rate" type="number" required min="100" max="10000" step="50" placeholder="e.g. 800"></label><label class="field"><span class="field__l">Evening rate from 6 PM (₱, optional)</span><input name="eveningRate" type="number" min="100" max="10000" step="50" placeholder="Leave empty for one rate"></label></div>
@@ -936,8 +955,13 @@ function ownerList() {
     <fieldset class="olist__am"><legend class="field__l">Amenities</legend><div class="olist__checks">${LIST_AMENITIES.map((x) => `<label class="check"><input type="checkbox" name="amenities" value="${x}"><span>${x}</span></label>`).join('')}</div></fieldset>
     <label class="field"><span class="field__l">About the venue</span><textarea name="desc" required maxlength="280" rows="3" placeholder="What makes your courts good to play on, in a sentence or two."></textarea></label>
     <label class="field"><span class="field__l">Contact number (optional)</span><input name="phone" type="tel" maxlength="20" placeholder="Shown on your page" autocomplete="tel"></label>
+    <fieldset class="olist__am olist__pay"><legend class="field__l">How you get paid</legend>
+      <p class="fine">You receive the full court price on every booking. Tell us where to send it; Served checks the account before your first payout.</p>
+      <div class="cform__row"><label class="field"><span class="field__l">Payout to</span><select name="payMethod" required><option value="bank">Bank account</option><option value="gcash">GCash</option><option value="maya">Maya</option></select>${icon('chev', 'field__i')}</label><label class="field"><span class="field__l">Account name</span><input name="payName" required maxlength="60" autocomplete="name"></label></div>
+      <label class="field"><span class="field__l">Account or mobile number</span><input name="payNumber" required inputmode="numeric" pattern="[0-9 ]{7,24}" maxlength="24" autocomplete="off" placeholder="Digits only" aria-describedby="pay-msg"><small class="fine" id="pay-msg" data-pay-msg>Only the last 4 digits are kept in this preview.</small></label>
+    </fieldset>
     <div class="ctas"><button class="btn btn--accent btn--lg" type="submit"><span data-list-label>Publish listing</span>${icon('arrow')}</button><a class="btn btn--ghost" href="${u('/owner/studio/')}"><span>Your court page studio</span></a></div>
-    ${demoNote('Preview: your listing is kept in this browser only. On Served it would go live for players everywhere.')}
+    ${demoNote('Preview: your listing is kept in this browser only, and of your payout number only the last 4 digits. On Served it would go live for players everywhere.')}
   </form>
 </div></section>`;
   return layout({ path: '/owner/list/', title: 'List your venue', desc: 'Court owners: list your venue on Served.', body, sticky: null, noFinal: true });
@@ -963,6 +987,7 @@ function listingPage() {
       </div>
       <div class="vhero__board board">
         <p class="price price--big"><b data-l="rate">₱0</b><span>/ hr</span><small>exclusive of service fees</small></p>
+        <p class="vaddr" data-l-addr hidden>Page address <b>served.ph/<span data-l="handle"></span></b></p>
         ${ctas(`<a class="btn btn--accent btn--lg" href="#book"><span>Check availability</span>${icon('arrow')}</a>`)}
       </div>
     </div>
@@ -976,7 +1001,7 @@ function listingPage() {
       <dl class="specs"><div><dt>Surface</dt><dd data-l="surface"></dd></div><div><dt>Courts on site</dt><dd data-l="courts"></dd></div><div><dt>Sport</dt><dd data-l="sport"></dd></div><div><dt>Open</dt><dd data-l="hours"></dd></div></dl></div>
     <div class="vinfo__am"><h2 class="d3">Amenities</h2><ul class="amen" data-l-amen></ul>
       <h2 class="d3">Good to know</h2>
-      <ul class="rules"><li>${icon('shield')}<span>Nothing is reserved until payment.</span></li><li>${icon('clock')}<span>Book by the hour, or the whole day.</span></li><li>${icon('wallet')}<span>A 5% service fee is shown before you pay.</span></li></ul></div>
+      <ul class="rules"><li>${icon('shield')}<span>Nothing is reserved until payment.</span></li><li>${icon('clock')}<span>Book by the hour, or the whole day.</span></li><li>${icon('wallet')}<span>Served’s 5% service fee and the payment fee are shown before you pay.</span></li></ul></div>
   </div>
 </section>
 <section class="band band--night vgal" id="photos" data-vgal hidden aria-labelledby="ph-h"><div class="wrap">${kicker('Photos')}<h2 class="d2" id="ph-h">Inside <span data-l="name">the venue</span></h2></div><div class="vgal__grid" data-vgal-grid></div></section>
@@ -993,6 +1018,7 @@ var set=function(k,v){$$('[data-l="'+k+'"]').forEach(function(e){e.textContent=v
 var place=L.city==='Other'?L.address:L.address+', '+L.city;
 set('name',L.name);set('mono',L.name.charAt(0).toUpperCase());document.addEventListener('DOMContentLoaded',function(){set('name',L.name);set('mono',L.name.charAt(0).toUpperCase());set('address',place);});set('sport',L.sport);set('surface',L.surface);set('courts',String(L.courts));set('place',place);set('address',place);set('rate',peso(L.rate));set('desc',L.desc);set('hours',hl(L.open)+' to '+hl(L.close));
 if(L.phone){set('phone',L.phone);$('[data-l-phone-wrap]').hidden=false;}
+if(L.handle){set('handle',L.handle);$('[data-l-addr]').hidden=false;}
 $('[data-l-chip]').innerHTML=A[L.sport].chip;$('[data-l-hero]').innerHTML=A[L.sport].img;
 var t=$('[data-court-tpl]');if(t)t.innerHTML=A[L.sport].court;var dc=$('.done__court');if(dc)dc.setAttribute('d',A[L.sport].done);
 $('[data-l-amen]').innerHTML=(L.amenities||[]).map(function(x){return '<li><svg class="ico" aria-hidden="true"><use href="#i-'+(AM[x]||'check')+'"/></svg><span></span></li>';}).join('');
@@ -1002,11 +1028,28 @@ var today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'}),day=fu
 var hours=[],open=[],rates={},courts=[];for(var h=+L.open;h<+L.close;h++)hours.push(h);for(var i=0;i<60;i++)open.push(day(today,i));
 if(L.eveningRate)hours.forEach(function(h){if(h>=18)rates[h]={rate:+L.eveningRate,label:'Evening'};});
 for(var c=0;c<+L.courts;c++)courts.push({id:'c'+(c+1),name:'Court '+String.fromCharCode(65+c)});
-var bk=$('[data-book]');bk.setAttribute('data-book',JSON.stringify({slug:'listing-'+L.id,name:L.name,rate:+L.rate,fee:${SITE.feeRate},max:${SITE.maxHours},hours:hours,rates:Object.keys(rates).length?rates:null,courts:courts,open:open,full:[],taken:{},address:place,links:{venue:'./?id='+L.id,availability:'./?id='+L.id+'#book',slots:'./?id='+L.id+'#book',courts:'../',signin:'../../sign-in/'}}));
+var bk=$('[data-book]');bk.setAttribute('data-book',JSON.stringify({slug:'listing-'+L.id,name:L.name,rate:+L.rate,fee:${SITE.feeRate},svc:${SITE.serviceMin},pay:${JSON.stringify(SITE.payFees)},vat:${SITE.payVat},max:${SITE.maxHours},hours:hours,rates:Object.keys(rates).length?rates:null,courts:courts,open:open,full:[],taken:{},address:place,links:{venue:'./?id='+L.id,availability:'./?id='+L.id+'#book',slots:'./?id='+L.id+'#book',courts:'../',signin:'../../sign-in/'}}));
 })();</script>`;
   return layout({ path: '/courts/listing/', title: 'Venue listing', desc: 'A venue listed on Served by its owner.', body, active: 'courts', bodyCls: 'pg-venue', sticky: null, noFinal: true,
     own: { name: 'Listing', address: '', fill: true, home: '#top', links: [['Book', '#book'], ['About', '#about'], ['Photos', '#photos', ' data-vgal-link hidden'], ['Location', '#location']], cta: ['Book now', '#book'] } });
 }
+
+// ============================================================ OWNER DASHBOARD: bookings at your venues, what you receive, fees, payouts
+// One page for every owner, filled in the browser from their own listings and the bookings made at them (js/account.js).
+function ownerDash() {
+  const body = `<section class="band band--night odash">
+  <div class="wrap">
+    <header class="sh sh--split">${kicker('For court owners')}<h1 class="d1">Owner dashboard<span class="pd">.</span></h1><p class="lede">Bookings at your venues, what you receive, the fees players paid on top, and where your payouts go.</p></header>
+    <div class="studio__gate board" data-dash-gate hidden><h2 class="d3">Sign in as a court owner</h2><p>The dashboard is for court owners. Register as an owner, or sign in, and you will come straight back here.</p>${ctas(btn('Register as an owner', '/sign-up/?role=owner&next=owner/'), btn('Sign in', '/sign-in/?role=owner&next=owner/', 'btn--ghost'))}</div>
+    <div class="odash__view" data-dash hidden aria-live="polite"></div>
+    ${demoNote('Preview: bookings made in this browser show here. On Served every booking at your venue would, from every player.')}
+  </div>
+</section>`;
+  return layout({ path: '/owner/', title: 'Owner dashboard', desc: 'Court owners: bookings, what you receive, fees and payouts for your venues.', body, sticky: null, noFinal: true });
+}
+
+// an old /courts/<slug>/ link lands on the venue's own address
+const movedStub = (handle, name) => `<!doctype html><html lang="en-PH"><head><meta charset="utf-8"><title>${esc(name)} | Served.</title><meta name="robots" content="noindex"><link rel="canonical" href="${SITE.url}${handle}/"><meta http-equiv="refresh" content="0; url=../../${handle}/"><script>location.replace('../../${handle}/'+location.search+location.hash)</script></head><body><p><a href="../../${handle}/">${esc(name)} is at served.ph/${esc(handle)}</a></p></body></html>`;
 
 // ============================================================ registry
 export function pages() {
@@ -1015,15 +1058,17 @@ export function pages() {
   const add = (path, render) => { setPage(path === '/404' ? '/' : path); out.push({ path, html: render() }); };
   add('/', home);
   add('/courts/', courts);
+  // every venue lives at its own address, served.ph/<handle>; its old /courts/<slug>/ link forwards there
+  const moved = (v) => out.push({ path: `/courts/${v.slug}/`, moved: true, html: movedStub(handleOf(v), v.name) });
   for (const v of VENUES) {
-    add(`/courts/${v.slug}/`, () => venuePage(v));
+    add(`/${handleOf(v)}/`, () => venuePage(v)); moved(v);
     add(`/courts/${v.slug}/availability/`, () => bookPage(v, 'availability'));
     add(`/courts/${v.slug}/slots/`, () => bookPage(v, 'slots'));
   }
-  add('/courts/rally-x/', rallyx);
+  add(`/${handleOf(RALLYX)}/`, rallyx); moved(RALLYX);
   add('/courts/rally-x/availability/', () => bookPage(RALLYX, 'availability'));
   add('/courts/rally-x/slots/', () => bookPage(RALLYX, 'slots'));
-  for (const x of SOON) add(`/courts/${x.slug}/`, () => soonPage(x));
+  for (const x of SOON) { add(`/${handleOf(x)}/`, () => soonPage(x)); moved(x); }
   add('/pricing/', pricing);
   add('/list-your-court/', listCourt);
   add('/contact/', contact);
@@ -1039,6 +1084,7 @@ export function pages() {
   add('/gallery/', gallery);
   add('/help/', help);
   add('/account/', account);
+  add('/owner/', ownerDash);
   add('/owner/studio/', studio);
   add('/owner/list/', ownerList);
   add('/courts/listing/', listingPage);

@@ -336,6 +336,13 @@ button.cal__d[aria-pressed="true"] { background: var(--accent); color: var(--ink
 .paym__o input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .paym__o span { display: grid; justify-items: center; gap: 6px; padding: 14px 8px; border-radius: 14px; border: 1px solid var(--line-2); font-weight: 750; font-size: 14px; transition: border-color var(--d-1), background var(--d-2); }
 .paym__o span .ico { width: 24px; height: 24px; color: var(--text-2); }
+/* each method shows its own payment fee and the total it makes */
+.paym__fee { font-weight: 500; font-size: 11.5px; line-height: 1.3; color: var(--text-2); text-align: center; }
+.paym__fee:empty { display: none; }
+.sum__dl dt small { font-weight: 400; color: var(--text-3); }
+/* a listing's own address on its page */
+.vaddr { margin: 0; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.vaddr b { color: var(--text); }
 .paym__o input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .paym__o input:checked + span .ico { color: var(--accent); }
 .paym__o input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }

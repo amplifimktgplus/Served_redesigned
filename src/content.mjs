@@ -22,6 +22,14 @@ export const SITE = {
   tagline: 'Every court. One tap away.', // CAPTURED (hero kicker)
   blurb: 'Served puts every court in one place, with live availability and instant booking. No calls, no waiting, no guesswork. Find your court, lock your slot, and show up ready to play.', // CAPTURED (footer)
   feeRate: 0.05, // CAPTURED (pricing: 5% service fee)
+  serviceMin: 25, // decided 30 Nov 2026: Served's 5% service fee is at least ₱25 a booking
+  // Payment fee: a separate line that covers what PayMongo charges, so PayMongo never comes out of Served's service fee
+  // (decided 30 Nov 2026). PayMongo's published fees (paymongo.com/pricing, VAT-exclusive, checked 30 Nov 2026), plus 12%
+  // VAT on them: p = share of the amount charged, k = a fixed peso amount, min = a peso floor. Bank (direct online banking)
+  // is published as "0.71% or ₱13.39" and is taken here as whichever is higher. Payment splitting is priced by PayMongo
+  // on request, so it is not in these figures yet.
+  payVat: 1.12,
+  payFees: { gcash: { name: 'GCash', p: 0.0223 }, maya: { name: 'Maya', p: 0.0179 }, qrph: { name: 'QR Ph', p: 0.0134 }, card: { name: 'Card', p: 0.03125, k: 13.39 }, bank: { name: 'Bank', p: 0.0071, min: 13.39 } },
   maxHours: null, // the current site caps a court at 4 hours; the client lifted the cap (27 Nov 2026): any hours, or the whole day
 };
 
@@ -94,7 +102,7 @@ export const TEST_VENUES = vj.venues.filter((v) => v.test).map((v) => v.slug);
 // tennis venues (₱700 an hour, 4 courts, 8 AM to 8 PM), split two pickleball and two tennis. Swap in the real ones here.
 const RX_HOURS = Array.from({ length: 12 }, (_, i) => 8 + i);
 export const RALLYX = {
-  slug: 'rally-x', name: 'Rally X', sport: 'Pickleball', sports: ['Pickleball', 'Tennis'], tone: 'heat', bookable: true, sample: true,
+  slug: 'rally-x', handle: 'rallyx', name: 'Rally X', sport: 'Pickleball', sports: ['Pickleball', 'Tennis'], tone: 'heat', bookable: true, sample: true,
   status: 'Now open', address: 'Metro Manila, address to be confirmed', city: '', area: '',
   img: 'rallyx-court-logo', hero: 'rallyx-now-open', featured: false, rating: 0, reviewCount: 0,
   desc: 'Pickleball and tennis under one roof, now open and taking bookings on Served.',
@@ -136,6 +144,24 @@ export const SOON = [
     city: 'Quezon City', address: 'UP Diliman, Quezon City', img: 'sport-tennis', hero: 'place-up-diliman' },
 ];
 
+// ---------- every venue's own address: served.ph/<handle> ----------
+// Decided 30 Nov 2026: every owner gets a page at served.ph/<name>, chosen when they list, and the same rules apply to
+// every venue (Rally X included). A handle defaults to the venue's slug. Handles sit at the top level next to the site's
+// own sections, so those names are reserved; new owners are held to the same list in the browser (js/account.js).
+export const RESERVED_HANDLES = ['about', 'account', 'admin', 'api', 'app', 'assets', 'book', 'booking', 'cities', 'contact', 'courts', 'dashboard',
+  'forgot-password', 'gallery', 'help', 'lab', 'list-your-court', 'login', 'logout', 'owner', 'owners', 'play', 'pricing', 'register', 'served',
+  'settings', 'sign-in', 'sign-up', 'sports', 'staff', 'support', 'www'];
+export const handleOf = (v) => v.handle || v.slug;
+// fail closed: two venues on one address, a reserved name, or a malformed handle stops the build
+{
+  const seen = new Set();
+  for (const v of [...VENUES, RALLYX, ...SOON]) {
+    const h = handleOf(v);
+    if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(h) || RESERVED_HANDLES.includes(h) || seen.has(h)) throw new Error(`content.mjs: venue "${v.slug}" has a malformed, reserved or duplicate address "${h}"`);
+    seen.add(h);
+  }
+}
+
 // ---------- curated collections (each rule is stated, and computed from venue facts) ----------
 export const COLLECTIONS = [
   { id: 'after-work', name: 'After-work games', rule: 'Lights listed as an amenity', test: (v) => v.amenities.includes('Lights') },
@@ -151,10 +177,10 @@ export const FAQ = [
   { cat: 'Booking', q: 'How many hours can I book at once?', a: 'As many as you need, up to the whole day. Pick single hours, or tap Whole day to take every open hour on a court. The hours do not have to be next to each other, and you can book more than one court in the same booking.' },
   { cat: 'Booking', q: 'What does a struck-through slot mean?', a: 'Struck-through slots are already taken on the selected court. Switch courts to see what is open there.' },
   { cat: 'Booking', q: 'Is every court on Served real?', a: 'Every court on Served is real and ready to book.' },
-  { cat: 'Payments and fees', q: 'How much does Served cost a player?', a: 'Searching and comparing courts costs nothing. You pay the venue’s rate plus a 5% service fee, shown before you pay.' },
+  { cat: 'Payments and fees', q: 'How much does Served cost a player?', a: 'Searching and comparing courts costs nothing. You pay the venue’s rate, plus Served’s 5% service fee (at least ₱25) and a small payment fee that depends on how you pay. Every method shows its fee and total before you pay.' },
   { cat: 'Payments and fees', q: 'How can I pay?', a: 'Online payments by GCash, Maya, QR Ph, bank and card.' },
-  { cat: 'Payments and fees', q: 'Is the service fee refunded?', a: 'Served adds a 5% service fee at checkout, listed on the order summary before you pay. It is not refunded if you cancel.' },
-  { cat: 'Cancellations', q: 'Can I cancel a booking?', a: 'Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee is kept.' },
+  { cat: 'Payments and fees', q: 'Is the service fee refunded?', a: 'Served’s 5% service fee (at least ₱25) and the payment fee are listed on the order summary before you pay. Neither is refunded if you cancel.' },
+  { cat: 'Cancellations', q: 'Can I cancel a booking?', a: 'Cancel up to 24 hours before your slot and the court price is refunded in full. Only the service fee and the payment fee are kept.' },
   { cat: 'Cancellations', q: 'Will I get a confirmation?', a: 'Confirmations and reminders for every reservation, kept in your account alongside your booking history.' },
   { cat: 'Court owners', q: 'What does it cost to list my court?', a: '₱0 to list, every month. No subscription, no commission: you receive the full court price on every booking.' },
   { cat: 'Court owners', q: 'How do payouts work?', a: 'Served sends your earnings to your bank, GCash or Maya, with every booking listed in your dashboard. Payouts go to the account you verify with us.' },
