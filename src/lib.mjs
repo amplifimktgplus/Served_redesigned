@@ -1,6 +1,13 @@
 // src/lib.mjs: helpers, layout chrome and shared components for the Served. rebuild.
 // Every URL is written RELATIVE to the page that carries it, so the build serves from any sub-path.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { SITE, IMAGES, SPORTS, CITIES, VENUES, RALLYX, CAPTURED_ON, LOGO, VENUE_COUNT, COURT_COUNT, playsSport, handleOf } from './content.mjs';
+
+// link-preview images carry a hash of their own bytes, so apps that cache a preview by its image address fetch a new
+// card when the image changes (client, 30 Nov 2026: the shared-link image was replaced)
+const OGV = new Map();
+const ogV = (f) => { if (!OGV.has(f)) OGV.set(f, createHash('sha1').update(readFileSync(new URL(`./assets/img/${f}`, import.meta.url))).digest('hex').slice(0, 10)); return OGV.get(f); };
 
 // ---------------------------------------------------------------- page context + url helpers
 let CUR = '/';
@@ -381,7 +388,7 @@ export function layout({ path, title, desc, body, active = '', bodyCls = '', sti
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="${SITE.url}${path.replace(/^\//, '')}">
 <meta name="theme-color" content="#0a0a0a">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Served."><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE.url}assets/img/${ogImg}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Served."><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE.url}assets/img/${ogImg}?v=${ogV(ogImg)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${a('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="manifest" href="${a('manifest.webmanifest')}">

@@ -111,6 +111,10 @@ and B, "Live board". B was picked, with the staging palette across the whole sit
   others are slim photo panels with the name running up the side. Hover or keyboard focus opens a panel; on touch the
   first tap opens it and the next follows the link. At 900px and below the panels stack as bars, each showing its photo
   beside the name. The /cities/ page keeps its grid of cards.
+- Link previews (client, 30 Nov): a shared link to the site shows the client's Served. card (rackets, shuttle and ball
+  around the wordmark), cropped to 1200 x 630 from refs/client/og-served.png. Rally X's own page keeps its player photo,
+  so a link its owner shares shows the venue. Each preview's address carries a hash of the image, so apps fetch the new
+  one.
 - Closing GAME ON. band (client, 30 Nov: "more rustic, vintage... think like Rucker Park"): the orange is aged as
   weathered court paint, from `tools/fin-texture.py` (seeded). It has faded and grimy patches with paint worn through,
   grit, a few hairline cracks, darker edges and a light umber wash. The court lines are worn off-white paint. A

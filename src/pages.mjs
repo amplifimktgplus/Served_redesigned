@@ -502,7 +502,7 @@ ${marquee(['Rally X', 'Pickleball', 'Tennis', 'Now open', 'Rally X', 'Paddles up
     </ul>
   </div>
 </section>`;
-  return layout({ path: `/${handleOf(R)}/`, title: 'Rally X: pickleball and tennis, now open', desc: 'Rally X is now open for pickleball and tennis. Check availability and book a court on Served.', body, active: 'courts', bodyCls: 'pg-venue pg-rx', ogImg: 'og-served.jpg', sticky: 'venue', venue: R, own: ownOf(R, true) });
+  return layout({ path: `/${handleOf(R)}/`, title: 'Rally X: pickleball and tennis, now open', desc: 'Rally X is now open for pickleball and tennis. Check availability and book a court on Served.', body, active: 'courts', bodyCls: 'pg-venue pg-rx', ogImg: 'og-rallyx.jpg', sticky: 'venue', venue: R, own: ownOf(R, true) });
 }
 
 // ============================================================ OPENING SOON (a venue coming to Served: its own page, a notify form)

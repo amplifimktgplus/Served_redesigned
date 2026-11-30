@@ -57,11 +57,14 @@ for src, name in jobs:
     manifest[name] = {"w": w, "h": h, "sizes": sizes}
     print(name, w, h, sizes)
 
-# brand wordmark (kept as supplied) + social card
+# brand wordmark (kept as supplied) + link previews (Open Graph, 1200 x 630): the site's own card, supplied by the
+# client on 30 Nov 2026 (refs/client/og-served.png), and Rally X's page keeps its player photo
 if not ONLY:
     wm = Image.open(os.path.join(ROOT, "assets/live/served-wordmark.png"))
     wm.save(os.path.join(OUT, "served-wordmark.png"))
-    og = ImageOps.fit(ImageOps.exif_transpose(Image.open(os.path.join(ROOT, "refs/rallyx/rx-1.png"))).convert("RGB"), (1200, 630), Image.LANCZOS, centering=(0.5, 0.45))
-    og.save(os.path.join(OUT, "og-served.jpg"), "JPEG", quality=82, optimize=True)
+    og = ImageOps.fit(ImageOps.exif_transpose(Image.open(os.path.join(ROOT, "refs/client/og-served.png"))).convert("RGB"), (1200, 630), Image.LANCZOS, centering=(0.5, 0.5))
+    og.save(os.path.join(OUT, "og-served.jpg"), "JPEG", quality=85, optimize=True)
+    rx = ImageOps.fit(ImageOps.exif_transpose(Image.open(os.path.join(ROOT, "refs/rallyx/rx-1.png"))).convert("RGB"), (1200, 630), Image.LANCZOS, centering=(0.5, 0.45))
+    rx.save(os.path.join(OUT, "og-rallyx.jpg"), "JPEG", quality=82, optimize=True)
 json.dump(manifest, open(MANIFEST, "w"), indent=1)
 print("images:", len(manifest))
