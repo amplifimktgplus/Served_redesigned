@@ -2,7 +2,7 @@
    you have opened readable offline. Pages, styles, scripts and photos come from the network first, so a
    new deploy shows straight away; the cache only answers when the network cannot. Fonts never change,
    so they come from the cache first. The build stamps VERSION, and each deploy clears the last cache. */
-const VERSION = 'd37a440e02';
+const VERSION = '2ad041a1e3';
 const CACHE = `served-${VERSION}`;
 // styles, script and logo carry a build hash in their URLs, so they are cached as pages ask for them
 const SHELL = ['./', 'assets/favicon.svg', 'manifest.webmanifest', 'assets/img/app-icon-192.png'];
