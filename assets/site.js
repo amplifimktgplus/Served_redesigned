@@ -700,21 +700,46 @@
       navigator.geolocation.getCurrentPosition((pos) => { user = { lat: pos.coords.latitude, lng: pos.coords.longitude }; st.sort = 'near'; syncForm(); apply(); b.disabled = false; toast('Sorted by distance. Distances are approximate, city to city.'); },
         () => { b.disabled = false; toast('No location shared. Pick a city instead.'); }, { timeout: 8000, maximumAge: 600000 });
     });
-    // stylised map: abstract grid, city labels, branded pins. Pins are approximate: a venue with known coordinates
-    // sits at them, the others at their city's centre; pins that would land on top of each other stack downwards.
+    // stylised map: abstract grid, city names, branded pins. Pins are approximate: a venue with known coordinates sits at
+    // them, the others at their city's centre. Pins on one spot fan out around it in a sunflower, so a busy city stays a
+    // tight cluster instead of a long column running into the next city. Positions are worked out once, from every venue,
+    // so a filter never moves a pin. A city's name takes the first side of its cluster that no pin covers; a price tag
+    // takes the first free side of its pin, and a tag with no free side shows on hover, focus or tap (the pin's label
+    // always carries the price).
     const svg = $('.map__svg', disc); let mapBuilt = false;
     const proj = (lat, lng) => { if (lng < 120.95) return [52, 676]; return [((lng - 120.97) / 0.17) * 1000, ((14.71 - lat) / 0.33) * 720]; };
+    const hit = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+    const inMap = (b) => b[0] >= 6 && b[1] >= 6 && b[0] + b[2] <= 994 && b[1] + b[3] <= 714;
+    const at = {}; let names = [];
     function buildMap() {
       if (mapBuilt) return; mapBuilt = true;
       const g = $('.map__grid', svg); let s = '';
       for (let x = 0; x <= 1000; x += 50) s += `<line x1="${x}" y1="0" x2="${x}" y2="720"/>`;
       for (let y = 0; y <= 720; y += 50) s += `<line x1="0" y1="${y}" x2="1000" y2="${y}"/>`;
       g.innerHTML = s;
-      $('.map__roads', svg).innerHTML = '<path class="river" d="M80 300C220 290 300 330 380 300S520 250 600 280 760 330 1000 300"/><path d="M60 660 120 600" stroke-dasharray="6 10"/>';
-      const labels = [['Quezon City', 560, 70], ['Marikina', 770, 160], ['Pasig', 560, 235], ['Taguig', 360, 400], ['Muntinlupa', 300, 690], ['Nasugbu', 70, 712],
-        ['Manila', 40, 225], ['San Juan', 330, 205], ['Mandaluyong', 405, 278], ['Makati', 225, 330]];
-      // the four cities added with the sample listings are named only once a venue there has a pin
-      $('.map__labels', svg).innerHTML = labels.filter(([t]) => !['Manila', 'San Juan', 'Mandaluyong', 'Makati'].includes(t) || pins.some((p) => p.city === t)).map(([t, x, y]) => `<text x="${x}" y="${y}">${t}</text>`).join('') + '<text x="40" y="580" style="fill:var(--aqua);font-size:11px">Batangas, south west</text>';
+      // Nasugbu sits off the map: a dashed road and a pointer, only while it has a venue
+      const far = pins.some((p) => p.city === 'Nasugbu');
+      $('.map__roads', svg).innerHTML = '<path class="river" d="M80 300C220 290 300 330 380 300S520 250 600 280 760 330 1000 300"/>' + (far ? '<path d="M60 660 120 600" stroke-dasharray="6 10"/>' : '');
+      const bases = [];
+      pins.forEach((pn) => {
+        const [bx, by] = proj(pn.lat, pn.lng);
+        const k = bases.filter(([x, y]) => Math.abs(x - bx) < 30 && Math.abs(y - by) < 30).length; bases.push([bx, by]);
+        const r = 26 * Math.sqrt(k), a = k * 2.39996; // the golden angle
+        at[pn.slug] = [Math.min(975, Math.max(25, bx + r * Math.cos(a))), Math.min(696, Math.max(24, by + r * Math.sin(a)))];
+      });
+      const dots = pins.map((pn) => [at[pn.slug][0] - 14, at[pn.slug][1] - 14, 28, 28]);
+      names = [];
+      // a city is named only once a venue there has a pin; the name goes above its cluster, else below, right, left
+      $('.map__labels', svg).innerHTML = [...new Set(pins.map((p) => p.city))].map((c) => {
+        const own = pins.filter((p) => p.city === c).map((p) => at[p.slug]);
+        const l = Math.min(...own.map((p) => p[0])) - 14, r = Math.max(...own.map((p) => p[0])) + 14;
+        const t = Math.min(...own.map((p) => p[1])) - 14, b = Math.max(...own.map((p) => p[1])) + 14;
+        const w = c.length * 11 + 6, cx = (l + r) / 2, cy = (t + b) / 2;
+        const tries = [[cx - w / 2, t - 24, 'middle'], [cx - w / 2, b + 8, 'middle'], [r + 10, cy - 8, 'start'], [l - 10 - w, cy - 8, 'end'], [cx - w / 2, t - 56, 'middle'], [cx - w / 2, b + 40, 'middle']];
+        const [x, y, anchor] = tries.find(([x, y]) => { const box = [x, y, w, 16]; return inMap(box) && !dots.some((d) => hit(box, d)) && !names.some((n) => hit(box, n)); }) || tries[0];
+        names.push([x, y, w, 16]);
+        return `<text x="${(anchor === 'middle' ? x + w / 2 : anchor === 'end' ? x + w : x).toFixed(0)}" y="${(y + 13).toFixed(0)}" text-anchor="${anchor}">${esc(c)}</text>`;
+      }).join('') + (far ? '<text x="40" y="580" style="fill:var(--aqua);font-size:11px">Batangas, south west</text>' : '');
     }
     const card = $('[data-map-card]', disc);
     function drawMap(shown) {
@@ -722,12 +747,23 @@
       const slugs = new Set(shown.map((x) => x.dataset.slug));
       const vis = pins.filter((pn) => slugs.has(pn.slug));
       const tone = (t) => `var(--${t})`;
-      $('.map__pins', svg).innerHTML = vis.map((pn, i) => { const [x, y] = proj(pn.lat, pn.lng); const off = vis.slice(0, i).filter((o) => { const [ox, oy] = proj(o.lat, o.lng); return Math.abs(ox - x) < 30 && Math.abs(oy - y) < 30; }).length * 34; const lbl = pesoI(pn.rate); return `<g class="pin" style="--tone:${tone(pn.tone)}" transform="translate(${x.toFixed(0)} ${(y + off).toFixed(0)})" tabindex="0" role="button" aria-label="${esc(pn.name)}, ${lbl} an hour" data-pin="${pn.slug}"><circle class="pin__ring" r="18"/><circle class="pin__dot" r="10"/><g class="pin__tag" transform="translate(16 -34)"><rect width="${lbl.length * 9 + 18}" height="28" rx="14"/><text x="10" y="19">${lbl}</text></g></g>`; }).join('');
+      const dots = vis.map((pn) => [at[pn.slug][0] - 12, at[pn.slug][1] - 12, 24, 24]); const tags = [];
+      $('.map__pins', svg).innerHTML = vis.map((pn) => {
+        const [x, y] = at[pn.slug]; const lbl = pesoI(pn.rate); const w = lbl.length * 9 + 18;
+        const sides = [[16, -34], [16, -14], [-16 - w, -34], [-16 - w, -14], [16, 6], [-16 - w, 6]];
+        const free = sides.find(([dx, dy]) => { const box = [x + dx, y + dy, w, 28]; return inMap(box) && !names.some((n) => hit(box, n)) && !dots.some((d) => hit(box, d)) && !tags.some((t) => hit(box, t)); });
+        const [dx, dy] = free || sides[0]; if (free) tags.push([x + dx, y + dy, w, 28]);
+        return `<g class="pin${free ? '' : ' pin--bare'}" style="--tone:${tone(pn.tone)}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" tabindex="0" role="button" aria-label="${esc(pn.name)}, ${lbl} an hour" data-pin="${pn.slug}"><circle class="pin__ring" r="18"/><circle class="pin__dot" r="10"/><g class="pin__tag" transform="translate(${dx} ${dy})"><rect width="${w}" height="28" rx="14"/><text x="10" y="19">${lbl}</text></g></g>`;
+      }).join('');
       card.hidden = true;
     }
+    // the pin under the pointer, or the one picked, comes to the front so its tag is never under a neighbour
+    svg.addEventListener('pointerover', (e) => { const g = e.target.closest('.pin'); if (g && g.nextElementSibling) g.parentNode.appendChild(g); });
     function showPin(slug) {
       const pn = pins.find((x) => x.slug === slug); if (!pn) return;
       $$('.pin', svg).forEach((g) => g.classList.toggle('is-on', g.dataset.pin === slug));
+      const on = $(`.pin[data-pin="${slug}"]`, svg);
+      if (on && on.nextElementSibling) { const f = document.activeElement === on; on.parentNode.appendChild(on); if (f) on.focus({ preventScroll: true }); }
       card.innerHTML = `<b>${esc(pn.name)}</b><p>${esc(pn.city)} <span class="sep">/</span> ${pesoI(pn.rate)} / hr</p><div class="ctas"><a class="btn btn--accent btn--sm" href="${esc(pn.href)}"><span>Book Now</span></a><a class="btn btn--ghost btn--sm" href="${esc(pn.page)}"><span>View Court</span></a></div>`;
       card.hidden = false;
     }
@@ -774,7 +810,15 @@
     const setCal = (open) => { cal.hidden = !open; calBtn.setAttribute('aria-expanded', String(open)); if (open) drawCal(); };
     calBtn.addEventListener('click', () => setCal(cal.hidden));
     // courts + slots
-    const rateOf = (h) => (B.rates && B.rates[h]) ? B.rates[h] : { rate: B.rate, label: 'Standard' };
+    // an hour's price on the picked date: a day band first (a weekend, a public holiday, a happy hour), then the
+    // hour's own rate. Band windows may run past midnight (from 16 until 4).
+    const inWin = (h, f = 0, u = 24) => (f <= u ? h >= f && h < u : h >= f || h < u);
+    const rateOf = (h) => {
+      const d = st.date; const wd = d ? new Date(`${d}T12:00:00+08:00`).getUTCDay() : -1; const hol = !!d && (B.holidays || []).includes(d);
+      const b = d ? (B.bands || []).find((x) => ((x.days || []).includes(wd) || (x.hol && hol)) && inWin(h, x.from, x.until)) : null;
+      if (b) return { rate: b.rate, label: hol && b.hol ? 'Holiday' : b.label, band: true };
+      return (B.rates && B.rates[h]) ? B.rates[h] : { rate: B.rate, label: 'Standard' };
+    };
     // fees: Served's service fee (5%, at least B.svc) and a payment fee grossed up so that PayMongo's cut and the VAT on
     // it are covered in full (the same sums as src/pages.mjs), rounded up to the peso so it never falls short
     const svcOf = (sub) => (sub > 0 ? Math.max(B.svc || 0, Math.round(sub * B.fee * 100) / 100) : 0);
@@ -821,7 +865,7 @@
       const mine = st.picks[st.court] || new Set();
       const nowH = st.date === today ? nowHour() : -1;
       slotsBox.innerHTML = B.hours.map((h) => {
-        const r = rateOf(h); const off = taken.includes(h) || h <= nowH; const eve = r.label !== 'Standard';
+        const r = rateOf(h); const off = taken.includes(h) || h <= nowH; const eve = r.label !== 'Standard' && !r.band; // the moon is for evening rates; a day band names itself
         return `<button class="slot${eve ? ' is-eve' : ''}" type="button" data-h="${h}" aria-pressed="${mine.has(h)}"${off ? ' disabled' : ''} aria-label="${hh(h)} to ${hh(h + 1)}, ${pesoI(r.rate)}, ${r.label}${off ? ', taken' : ''}"><b>${hh(h)}</b><span class="slot__to">to ${hh(h + 1)}</span><small>${eve ? '<svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>' : ''}${pesoI(r.rate)} <span class="sep">/</span> ${r.label}</small></button>`;
       }).join('');
       syncWD();
