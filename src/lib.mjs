@@ -2,7 +2,7 @@
 // Every URL is written RELATIVE to the page that carries it, so the build serves from any sub-path.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { SITE, IMAGES, SPORTS, CITIES, VENUES, RALLYX, CAPTURED_ON, LOGO, VENUE_COUNT, COURT_COUNT, playsSport, handleOf } from './content.mjs';
+import { SITE, IMAGES, SPORTS, CITIES, VENUES, RALLYX, LOGO, VENUE_COUNT, COURT_COUNT, playsSport, handleOf } from './content.mjs';
 
 // link-preview images carry a hash of their own bytes, so apps that cache a preview by its image address fetch a new
 // card when the image changes (client, 30 Nov 2026: the shared-link image was replaced)
@@ -338,7 +338,7 @@ export function ownFooter(o) {
   <span class="vend__mono" aria-hidden="true"${M}>${esc(o.name[0])}</span>
   <div class="vend__id"><b${N}>${esc(o.name)}</b><span${A}>${esc(o.address || '')}</span></div>
   ${o.cta ? `<a class="btn btn--accent" href="${o.cta[1]}"${o.fill ? ' data-l-page' : ''}><span>${o.cta[0] === 'Book now' ? 'Book a court' : o.cta[0]}</span>${icon('arrow')}</a>` : ''}
-  <p class="vend__by"><span>Bookings by</span><a class="vend__served" href="${u('/')}" aria-label="Served. home">${logoMark('vend__logo')}</a><span class="vend__fine">Design concept preview <span class="sep">/</span> <a href="${u('/gallery/#credits')}">Photo credits</a></span></p>
+  <p class="vend__by"><span>Bookings by</span><a class="vend__served" href="${u('/')}" aria-label="Served. home">${logoMark('vend__logo')}</a><span class="vend__fine"><a href="${u('/gallery/#credits')}">Photo credits</a></span></p>
 </div></footer>`;
 }
 
@@ -358,10 +358,9 @@ export function footer() {
     </div>
   </div>
   <div class="ftr__word" aria-hidden="true"><span class="ftr__w"></span><span class="ftr__d" data-bounce></span></div>
+  <div class="wrap ftr__by"><a class="ftr__amp" href="https://amplifiph.com/" target="_blank" rel="noopener"><span class="ftr__amp-t ftr__amp-by">Powered by</span><span class="ftr__amp-mark" aria-hidden="true">amplifi<i></i></span><span class="ftr__amp-t">Amplifi Marketing Plus</span></a></div>
   <div class="wrap ftr__base">
-    <p>&copy; Copyright 2026 Served. All Rights Reserved.</p>
-    <p class="ftr__pill">Design concept preview <span class="sep">/</span> not the live Served. website</p>
-    <p><a href="${u('/gallery/#credits')}">Photo credits</a><span class="sep">/</span><span>Venue data as of ${fmtDate(CAPTURED_ON, { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
+    <p class="ftr__legal"><span>&copy; Copyright 2026 Served. All Rights Reserved.</span><span class="sep">/</span><a href="${u('/gallery/#credits')}">Photo credits</a></p>
   </div>
 </footer>`;
 }
